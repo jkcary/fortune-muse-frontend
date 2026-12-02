@@ -5,6 +5,7 @@ import { Copy, Eyebrow, Panel } from "./OracleShell";
 import { Button, ErrorText, Loading } from "./ui";
 import { OracleGuidePortrait } from "./OracleGuidePortrait";
 import { OracleDoorArt } from "./OracleDoorArt";
+import { OracleCafeTip } from "./OracleCafeTip";
 import { OracleStory } from "./OracleStory";
 import { OracleDoorExercise } from "./OracleDoorExercise";
 import { OracleJourneyProgress } from "./OracleJourneyProgress";
@@ -16,9 +17,13 @@ import { colors, fonts } from "@/lib/theme";
 export function OracleDiscovery({
   cast,
   onUpdated,
+  stage = "all",
+  onNext,
 }: {
   cast: OracleCast;
   onUpdated: (cast: OracleCast) => void;
+  stage?: "insight" | "doors" | "story" | "all";
+  onNext?: () => void;
 }) {
   const { lang, t } = useI18n();
   const { width } = useWindowDimensions();
@@ -115,114 +120,130 @@ export function OracleDiscovery({
     }
   }
   const door = glimpse?.doors.find((d) => d.id === selected);
+  const showInsight = stage === "all" || stage === "insight";
+  const showDoors = stage === "all" || stage === "doors";
+  const showStory =
+    stage === "story" ||
+    (stage === "all" &&
+      (selected ||
+        cast.journey?.feedback === "misses" ||
+        Boolean(cast.journey?.action)));
   return (
     <View style={{ gap: 22 }}>
-      <OracleJourneyProgress cast={cast} />
-      <Panel>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <OracleGuidePortrait size={48} />
-          <View style={{ flex: 1 }}>
-            <Eyebrow>A MOMENT OF CLARITY</Eyebrow>
-            <Text
-              style={{
-                color: colors.ink,
-                fontFamily: fonts.display,
-                fontSize: 26,
-              }}
-            >
-              Let’s bring this back to you.
-            </Text>
-          </View>
-        </View>
-        {loading && (
-          <Loading label="Connecting your question with your six lines…" />
-        )}
-        {glimpse && (
-          <>
-            {!glimpse.aiGenerated && (
+      {stage === "all" && <OracleJourneyProgress cast={cast} compact />}
+      {showInsight && (
+        <Panel>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <OracleGuidePortrait size={48} />
+            <View style={{ flex: 1 }}>
+              <Eyebrow>A MOMENT OF CLARITY</Eyebrow>
               <Text
-                style={{ color: colors.gold, fontSize: 12, lineHeight: 21 }}
+                style={{
+                  color: colors.ink,
+                  fontFamily: fonts.display,
+                  fontSize: 26,
+                }}
               >
-                AI is unavailable. These are editorial exploration prompts; you
-                can retry for a personal reflection.
+                Let’s bring this back to you.
               </Text>
-            )}
-            <Copy localize={false}>{glimpse.reflection}</Copy>
-            <Text
-              localize={false}
-              style={{ color: colors.gold, fontSize: 16, lineHeight: 26 }}
-            >
-              {glimpse.question}
-            </Text>
-            <Text style={{ color: colors.muted, fontSize: 11 }}>
-              {glimpse.aiGenerated
-                ? "A short AI reflection on your question. You decide what fits."
-                : "Editorial prompts · not a personalized AI reading."}
-            </Text>
-            {glimpse.language !== lang && (
+            </View>
+          </View>
+          {loading && (
+            <Loading label="Connecting your question with your six lines…" />
+          )}
+          {glimpse && (
+            <>
+              {!glimpse.aiGenerated && (
+                <Text
+                  style={{ color: colors.gold, fontSize: 12, lineHeight: 21 }}
+                >
+                  AI is unavailable. These are editorial exploration prompts; you
+                  can retry for a personal reflection.
+                </Text>
+              )}
+              <Copy localize={false}>{glimpse.reflection}</Copy>
+              {glimpse.cafe && <OracleCafeTip cafe={glimpse.cafe} />}
+              <Text
+                localize={false}
+                style={{ color: colors.gold, fontSize: 16, lineHeight: 26 }}
+              >
+                {glimpse.question}
+              </Text>
               <Text style={{ color: colors.muted, fontSize: 11 }}>
-                Saved reflections keep their original language.
+                {glimpse.aiGenerated
+                  ? "A short AI reflection on your question. You decide what fits."
+                  : "Editorial prompts · not a personalized AI reading."}
               </Text>
-            )}
-            {glimpse.aiGenerated && (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-                {(
-                  [
-                    ["fits", "That resonates"],
-                    ["misses", "Not quite me"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <Pressable
-                    key={value}
-                    accessibilityRole="button"
-                    aria-pressed={cast.journey?.feedback === value}
-                    accessibilityState={{
-                      selected: cast.journey?.feedback === value,
-                      disabled: busy,
-                    }}
-                    disabled={busy}
-                    onPress={() => void choose({ feedback: value })}
-                    style={{
-                      borderWidth: 1,
-                      borderColor:
-                        cast.journey?.feedback === value
-                          ? colors.gold
-                          : colors.line,
-                      borderRadius: 99,
-                      paddingHorizontal: 14,
-                      paddingVertical: 10,
-                    }}
-                  >
-                    <Text style={{ color: colors.muted, fontSize: 12 }}>
-                      {label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            )}
-            {cast.journey?.feedback === "misses" && (
-              <Copy muted>You can write your own small step below.</Copy>
-            )}
-            {!glimpse.aiGenerated && (
-              <Button
-                title="Retry personal reflection"
-                onPress={() => void load()}
-                kind="ghost"
-                disabled={loading || busy}
-              />
-            )}
-          </>
-        )}
-        <ErrorText>{error}</ErrorText>
-        {!glimpse && !loading && (
-          <Button
-            title="Try my reflection again"
-            onPress={() => void load()}
-            kind="secondary"
-          />
-        )}
-      </Panel>
-      {glimpse && (
+              {glimpse.language !== lang && (
+                <Text style={{ color: colors.muted, fontSize: 11 }}>
+                  Saved reflections keep their original language.
+                </Text>
+              )}
+              {glimpse.aiGenerated && (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+                  {(
+                    [
+                      ["fits", "That resonates"],
+                      ["misses", "Not quite me"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <Pressable
+                      key={value}
+                      accessibilityRole="button"
+                      aria-pressed={cast.journey?.feedback === value}
+                      accessibilityState={{
+                        selected: cast.journey?.feedback === value,
+                        disabled: busy,
+                      }}
+                      disabled={busy}
+                      onPress={() => void choose({ feedback: value })}
+                      style={{
+                        borderWidth: 1,
+                        borderColor:
+                          cast.journey?.feedback === value
+                            ? colors.gold
+                            : colors.line,
+                        borderRadius: 99,
+                        paddingHorizontal: 14,
+                        paddingVertical: 10,
+                      }}
+                    >
+                      <Text style={{ color: colors.muted, fontSize: 12 }}>
+                        {label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              {cast.journey?.feedback === "misses" && (
+                <Copy muted>You can write your own small step ahead.</Copy>
+              )}
+              {!glimpse.aiGenerated && (
+                <Button
+                  title="Retry personal reflection"
+                  onPress={() => void load()}
+                  kind="ghost"
+                  disabled={loading || busy}
+                />
+              )}
+              {stage === "insight" && onNext && (
+                <View style={{ paddingTop: 6 }}>
+                  <Button title="Explore my two paths  →" onPress={onNext} />
+                </View>
+              )}
+            </>
+          )}
+          <ErrorText>{error}</ErrorText>
+          {!glimpse && !loading && (
+            <Button
+              title="Try my reflection again"
+              onPress={() => void load()}
+              kind="secondary"
+            />
+          )}
+        </Panel>
+      )}
+      {glimpse && showDoors && (
         <>
           <View style={{ gap: 9 }}>
             <Eyebrow>TWO DOORS. YOUR OWN WAY.</Eyebrow>
@@ -317,24 +338,23 @@ export function OracleDiscovery({
             ))}
           </View>
           {door && (
-            <Panel>
+            <View style={{ gap: 12, paddingVertical: 10, paddingHorizontal: 4 }}>
               <Text
                 localize={false}
+                accessibilityRole="header"
                 style={{
                   color: colors.ink,
                   fontFamily: fonts.display,
-                  fontSize: 26,
+                  fontSize: 24,
                 }}
               >
                 {door.title}
               </Text>
-              <Eyebrow>WHAT THIS OPENS UP</Eyebrow>
-              <Copy localize={false}>{door.perspective}</Copy>
-              <Eyebrow>THE TRADEOFF</Eyebrow>
               <Copy localize={false} muted>
+                {door.perspective}
+                {glimpse.language.startsWith("zh") ? "" : " "}
                 {door.tradeoff}
               </Copy>
-              <Eyebrow>A SMALL EXPERIMENT</Eyebrow>
               <Copy localize={false}>{door.experiment}</Copy>
               <OracleDoorExercise
                 key={`${cast.id}-${door.id}`}
@@ -342,25 +362,39 @@ export function OracleDiscovery({
                 door={door.id}
                 onUpdated={onUpdated}
               />
-            </Panel>
+            </View>
           )}
           {!selected && (
             <Button
               title="Neither path — I’ll write my own"
               kind="ghost"
-              onPress={() =>
-                void choose({ selectedDoor: null, feedback: "misses" })
-              }
+              onPress={() => {
+                void choose({ selectedDoor: null, feedback: "misses" });
+                if (stage === "doors" && onNext) onNext();
+              }}
               disabled={busy}
             />
           )}
-          <OracleStory
-            key={cast.id}
-            cast={cast}
-            suggestion={door?.experiment ?? ""}
-            onUpdated={onUpdated}
-          />
+          {stage === "doors" && onNext && (
+            <Button
+              title={
+                selected
+                  ? "Continue to my next step  →"
+                  : "Skip to deeper reading  →"
+              }
+              kind={selected ? "primary" : "secondary"}
+              onPress={onNext}
+            />
+          )}
         </>
+      )}
+      {glimpse && showStory && (
+        <OracleStory
+          key={cast.id}
+          cast={cast}
+          suggestion={door?.experiment ?? ""}
+          onUpdated={onUpdated}
+        />
       )}
     </View>
   );

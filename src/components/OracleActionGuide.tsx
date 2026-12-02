@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { LocalizedText as Text } from "./LocalizedText";
+import { ActionStepIcon } from "./OracleIcons";
 import { Copy } from "./OracleShell";
 import { Button, ErrorText } from "./ui";
 import { oracle, type OracleCast } from "@/lib/oracle";
@@ -24,7 +25,7 @@ export function OracleActionGuide({
       request.current?.abort();
     };
   }, []);
-  const current = cast.premium?.actionGuideVersion === "crystal-1";
+  const current = cast.premium?.actionGuideVersion === "crystal-2";
   async function refine() {
     if (request.current) return;
     const controller = new AbortController();
@@ -49,27 +50,40 @@ export function OracleActionGuide({
       if (alive.current) setBusy(false);
     }
   }
-  const parts = current
-    ? cast
-        .premium!.action.split(/\n\s*(?=[1-4][.)]\s)/)
-        .map((part) => part.trim())
-        .filter(Boolean)
-    : [];
+  const parts = (cast.premium?.action ?? "")
+    .split(/\n\s*(?=[1-4][.)]\s)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const structured =
+    parts.length === 4 &&
+    parts.every((part, index) => part.startsWith(String(index + 1)));
   return (
     <View style={{ gap: 12 }}>
       <Text style={{ color: colors.gold, fontSize: 11, letterSpacing: 1.3 }}>
-        YOUR NEXT CLEAR STEP
+        A PLAN YOU CAN FOLLOW
       </Text>
-      {current ? (
+      {structured ? (
         <>
-          <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 21 }}>
-            One small experiment. A clear way to check it.
-          </Text>
           <View style={{ gap: 12 }}>
             {parts.map((part, index) => {
               const section = part.match(
                 /^([1-4][.)]\s[^:\n：]{1,48})[:：\n]\s*([\s\S]*)$/,
               );
+              const heading = section
+                ? !/[\u3400-\u9FFF]/.test(section[2])
+                  ? section[1]
+                      .replace(/^1[.)]\s*(先选好|先選好)$/, "1. Pick")
+                      .replace(/^2[.)]\s*(照着做|照著做)$/, "2. Do")
+                      .replace(
+                        /^3[.)]\s*(直接这样说|直接這樣說)$/,
+                        "3. Use these words",
+                      )
+                      .replace(
+                        /^4[.)]\s*(做到这里就算完成|做到這裡就算完成)$/,
+                        "4. Finish",
+                      )
+                  : section[1]
+                : "";
               return (
                 <View
                   key={index}
@@ -82,17 +96,26 @@ export function OracleActionGuide({
                 >
                   {section ? (
                     <>
-                      <Text
-                        localize={false}
+                      <View
                         style={{
-                          color: colors.gold,
-                          fontSize: 13,
-                          fontWeight: "600",
-                          lineHeight: 22,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 8,
                         }}
                       >
-                        {section[1]}
-                      </Text>
+                        <ActionStepIcon step={index} size={18} />
+                        <Text
+                          localize={false}
+                          style={{
+                            color: colors.gold,
+                            fontSize: 13,
+                            fontWeight: "600",
+                            lineHeight: 22,
+                          }}
+                        >
+                          {heading}
+                        </Text>
+                      </View>
                       <Copy localize={false}>{section[2].trim()}</Copy>
                     </>
                   ) : (
@@ -109,22 +132,24 @@ export function OracleActionGuide({
           )}
         </>
       ) : (
+        <Copy localize={false}>{cast.premium?.action}</Copy>
+      )}
+      {!current && (
         <>
-          <Copy localize={false}>{cast.premium?.action}</Copy>
           <Button
-            title="Make this actionable"
+            title="Give me a concrete plan"
             kind="secondary"
             loading={busy}
             onPress={() => void refine()}
           />
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{ color: colors.muted, fontSize: 12, lineHeight: 21 }}
-          >
-            {busy
-              ? "Turning this reading into clear steps…"
-              : "Clarify the facts, choose one small action, and know what to check. This updates only the action guide."}
-          </Text>
+          {busy && (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{ color: colors.muted, fontSize: 12, lineHeight: 21 }}
+            >
+              Turning this into steps you can follow…
+            </Text>
+          )}
         </>
       )}
       <ErrorText>{error}</ErrorText>

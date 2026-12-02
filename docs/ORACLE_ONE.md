@@ -1,5 +1,13 @@
 # ORACLE ONE — implementation and handover
 
+## Compass entrance — 2026-11-04
+
+- New visitors enter through an engraved, responsive eight-trigram compass. A deliberate click spins the instrument, raises a sealed disc and opens the existing Selene encounter. Opening is presentation only: it does not create a cast, call AI or select a hexagram. The question route receives only an `opened` presentation flag.
+- The existing conversation, editable six-field review, age confirmation and explicit Confirm & save boundary remain in place. The cast page uses the same compass and shows only server-recorded lines, bottom-to-top. Per-line casting, complete-remaining, retry locks, sound and refresh/resume remain supported. Backend casting and immutable basis rules are unchanged.
+- The same instrument closes the reading with its actual six lines. Quiet charcoal, bone-white and antique-brass UI replaces the shared nebula backdrop and pink primary buttons. Mobile ritual screens use a compact header; full navigation remains in the footer. Saved-story users retain the return view and can explicitly open a new compass or return to their stories.
+- New copy and trigram labels support all four interface languages. Keyboard activation, system reduced motion, a direct-question link, focus indication, and cancellation of opening animations/timers on navigation are included.
+- Validation: frontend typecheck and Web/iOS/Android resource exports passed. Browser checks covered desktop and phone layouts, opening without API writes, Selene-to-review-to-confirmation, a simulated failed round and retry, refresh after two rounds, completing the remaining lines, the existing free-discovery screen, and natural closing completion. Flow checks used synthetic browser-intercepted APIs and made no development-database writes. Native exports are packaging checks, not physical-device animation/audio acceptance.
+
 Working brand for the FATE MATRIX 2.0 refactor. Existing application identifiers, OAuth callbacks, user accounts and legacy reading IDs remain compatible.
 
 ## Implemented

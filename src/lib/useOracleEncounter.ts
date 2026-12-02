@@ -4,6 +4,7 @@ import { randomUUID } from "expo-crypto";
 import { api } from "./api";
 import { useI18n } from "./i18n";
 import { newCast } from "./oracle";
+import type { OracleCafe } from "./oracle-contract";
 import {
   emptyReview,
   reviewContext,
@@ -15,6 +16,7 @@ export type EncounterTurn = {
   role: "user" | "assistant";
   text: string;
   aiGenerated?: boolean;
+  cafe?: OracleCafe;
 };
 export function useOracleEncounter(topic: "wealth" | "love") {
   const { lang } = useI18n();
@@ -60,8 +62,8 @@ export function useOracleEncounter(topic: "wealth" | "love") {
     : 600;
   const greeting =
     topic === "love"
-      ? "Welcome. I’m Selene. What would you like to understand about your relationships or your heart today?"
-      : "Welcome. I’m Selene. What is on your mind about your work, ambitions, or relationship with money?";
+      ? "I’m Selene. What’s giving your heart more questions than answers?"
+      : "I’m Selene. What work or money question keeps popping back into your head?";
   const latest = turns.filter((turn) => turn.role === "assistant").at(-1);
   async function organize(q: string, c: string, force = false) {
     reviewRequest.current?.abort();
@@ -166,6 +168,7 @@ export function useOracleEncounter(topic: "wealth" | "love") {
         reply: string;
         ready: boolean;
         aiGenerated: boolean;
+        cafe?: OracleCafe;
         safety?: any;
       }>("/oracle/prepare", {
         body: {
@@ -191,6 +194,7 @@ export function useOracleEncounter(topic: "wealth" | "love") {
           role: "assistant",
           text: result.reply,
           aiGenerated: result.aiGenerated,
+          cafe: result.cafe,
         },
       ]);
       const complete =

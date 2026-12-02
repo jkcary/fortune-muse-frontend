@@ -7,14 +7,24 @@ import {
   View,
 } from "react-native";
 import Svg, { Path, Circle } from "react-native-svg";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import { DigitalOracleStage, type OraclePresence } from "./DigitalOracleStage";
+import { CompassMedallion } from "./OracleCompass";
+import { OracleCafeTip } from "./OracleCafeTip";
 import { OracleReviewCard } from "./OracleReviewCard";
 import { OracleShell, Panel } from "./OracleShell";
+import {
+  CareerStarIcon,
+  ChatHaloIcon,
+  QuickBoltIcon,
+  TwinMoonsIcon,
+} from "./OracleIcons";
+import { SafetyCard } from "./SafetyCard";
 import { SettingsDisclosure } from "./SettingsDisclosure";
 import { Button, Check, ErrorText, Field } from "./ui";
 import { useCalmMotion } from "./OracleArt";
+import { newCast } from "@/lib/oracle";
 import { useOracleEncounter } from "@/lib/useOracleEncounter";
 import { useOracleSpeech } from "@/lib/useOracleSpeech";
 import { useVoiceInput } from "@/lib/voice";
@@ -76,7 +86,7 @@ function EncounterIcon({
 
 function Encounter({ topic }: { topic: "wealth" | "love" }) {
   const session = useOracleEncounter(topic);
-  const params = useLocalSearchParams<{ starter?: string }>();
+  const params = useLocalSearchParams<{ starter?: string; ritual?: string }>();
   const { lang, t } = useI18n();
   const seeded = useRef(false);
   useEffect(() => {
@@ -136,7 +146,12 @@ function Encounter({ topic }: { topic: "wealth" | "love" }) {
       ? t(
           "Please review your information. You can edit it before confirming and saving.",
         )
-      : (session.latest?.text ?? t(session.greeting));
+      : (session.latest?.text ??
+        t(
+          params.ritual === "opened"
+            ? "I’m Selene. The compass has stopped, so what’s still spinning in your head?"
+            : session.greeting,
+        ));
   const presence: OraclePresence =
     session.sending || session.organizing
       ? "thinking"
@@ -233,6 +248,29 @@ function Encounter({ topic }: { topic: "wealth" | "love" }) {
           </Pressable>
         </View>
       </View>
+      {params.ritual === "opened" && (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 14,
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderBottomWidth: 1,
+            borderColor: colors.line,
+          }}
+        >
+          <CompassMedallion size={58} />
+          <View style={{ flex: 1, gap: 5 }}>
+            <Text style={{ color: colors.gold, fontSize: 12 }}>
+              Your disc is waiting.
+            </Text>
+            <Text style={s.small}>
+              Your hexagram will form after you confirm your question.
+            </Text>
+          </View>
+        </View>
+      )}
       <View
         style={{
           flexDirection:
@@ -255,6 +293,7 @@ function Encounter({ topic }: { topic: "wealth" | "love" }) {
             reduced={lessMotion || reducedByDevice}
             microphone={voice.listening}
           />
+          {session.latest?.cafe && <OracleCafeTip cafe={session.latest.cafe} />}
           {session.latest?.aiGenerated === false && (
             <Text style={s.small}>Guided prompt — not an AI response.</Text>
           )}
@@ -452,17 +491,136 @@ function Encounter({ topic }: { topic: "wealth" | "love" }) {
     </View>
   );
 }
+function QuickCast({ topic }: { topic: "wealth" | "love" }) {
+  const { t } = useI18n();
+  const [question, setQuestion] = useState("");
+  const [adult, setAdult] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [safety, setSafety] = useState<any>(null);
+  const starters =
+    topic === "love"
+      ? [
+          "Should I initiate the honest conversation I’ve been putting off?",
+          "Am I holding onto this connection out of care or habit?",
+          "What boundary would bring more peace to this relationship?",
+        ]
+      : [
+          "Should I take the safer role or bet on the path with more autonomy?",
+          "What am I overlooking before making my next career move?",
+          "Is it time to negotiate harder or start looking elsewhere?",
+        ];
+  async function submit() {
+    const q = question.trim();
+    if (q.length < 6) {
+      setError(t("Write a short question first (at least a few words)."));
+      return;
+    }
+    if (!adult) {
+      setError(t("Please confirm you are 18 or older to cast."));
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setSafety(null);
+    try {
+      const res = await newCast({
+        topic,
+        question: q,
+        context: "",
+        privateMode: false,
+        ageConfirmed: true,
+        informationConfirmed: true,
+      });
+      if (res.safety) {
+        setSafety(res.safety);
+        return;
+      }
+      if (res.cast?.id) {
+        router.replace({
+          pathname: "/cast/[id]",
+          params: { id: res.cast.id, quick: "1" },
+        });
+      }
+    } catch (e: any) {
+      setError(e?.message || t("Could not start your cast. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <View style={{ gap: 16 }}>
+      <Panel>
+        <Text style={{ color: colors.gold, fontSize: 11, letterSpacing: 1.8 }}>
+          30-SECOND QUICK CAST
+        </Text>
+        <Text style={[s.heading, { fontSize: 26 }]}>
+          One question. Six coins. Clarity in 30 seconds.
+        </Text>
+        <Text style={s.small}>
+          Skip the back-and-forth. Write the crossroads on your mind and cast all
+          six lines at once.
+        </Text>
+        <Field
+          label="Your question"
+          value={question}
+          onChangeText={(v) => {
+            setQuestion(v);
+            if (error) setError("");
+          }}
+          placeholder={t(starters[0])}
+          multiline
+          maxLength={600}
+        />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {starters.map((item) => (
+            <Pressable
+              key={item}
+              accessibilityRole="button"
+              onPress={() => {
+                setQuestion(t(item));
+                if (error) setError("");
+              }}
+              style={s.tool}
+            >
+              <Text style={{ color: colors.muted, fontSize: 12 }}>{item}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Check checked={adult} onChange={setAdult}>
+          I am 18 or older. For personal reflection and entertainment.
+        </Check>
+        <ErrorText>{error}</ErrorText>
+        {safety && <SafetyCard safety={safety} />}
+        <Button
+          title="Cast all 6 coins now ↗"
+          loading={busy}
+          onPress={() => void submit()}
+        />
+      </Panel>
+      <Text style={s.small}>
+        Your short personal reflection and two paths are free. Optional deep
+        reading: $2.99 single or $9.99 5-pack · no subscription.
+      </Text>
+    </View>
+  );
+}
 export default function OracleQuestion() {
-  const params = useLocalSearchParams<{ topic?: string }>();
+  const params = useLocalSearchParams<{ topic?: string; mode?: string }>();
   const [topic, setTopic] = useState<"wealth" | "love">(
     params.topic === "love" ? "love" : "wealth",
   );
+  const [mode, setMode] = useState<"selene" | "quick">(
+    params.mode === "quick" ? "quick" : "selene",
+  );
   const { width } = useWindowDimensions();
   return (
-    <OracleShell>
+    <OracleShell immersive>
       <View style={{ paddingTop: 26, paddingBottom: 22, gap: 12 }}>
         <Text style={{ color: colors.gold, fontSize: 10, letterSpacing: 1.8 }}>
-          01 / A MOMENT WITH SELENE
+          {mode === "quick"
+            ? "01 / 30-SECOND QUICK CAST"
+            : "01 / A MOMENT WITH SELENE"}
         </Text>
         <Text
           accessibilityRole="header"
@@ -473,7 +631,7 @@ export default function OracleQuestion() {
       </View>
       <View
         accessibilityRole="radiogroup"
-        style={{ flexDirection: "row", gap: 10, marginBottom: 20 }}
+        style={{ flexDirection: "row", gap: 10, marginBottom: 12 }}
       >
         {(["wealth", "love"] as const).map((value) => (
           <Pressable
@@ -484,19 +642,79 @@ export default function OracleQuestion() {
             onPress={() => setTopic(value)}
             style={[
               s.tab,
+              {
+                flexDirection: "row",
+                justifyContent: "center",
+                gap: 8,
+              },
               topic === value && {
                 borderColor: value === "love" ? colors.love : colors.gold,
                 backgroundColor: "#302239",
               },
             ]}
           >
+            {value === "love" ? (
+              <TwinMoonsIcon size={20} />
+            ) : (
+              <CareerStarIcon size={20} />
+            )}
             <Text style={{ color: colors.ink, fontSize: 12 }}>
               {value === "love" ? "Love & Connection" : "Wealth & Career"}
             </Text>
           </Pressable>
         ))}
       </View>
-      <Encounter key={topic} topic={topic} />
+      <View
+        accessibilityRole="radiogroup"
+        style={{ flexDirection: "row", gap: 10, marginBottom: 20 }}
+      >
+        {(
+          [
+            ["selene", "Guided with Selene"],
+            ["quick", "30-second Quick Cast"],
+          ] as const
+        ).map(([value, label]) => (
+          <Pressable
+            key={value}
+            accessibilityRole="radio"
+            aria-checked={mode === value}
+            accessibilityState={{ checked: mode === value }}
+            onPress={() => setMode(value)}
+            style={[
+              s.tool,
+              mode === value && {
+                borderColor: colors.gold,
+                backgroundColor: "#302239",
+              },
+            ]}
+          >
+            {value === "selene" ? (
+              <ChatHaloIcon
+                size={15}
+                color={mode === value ? colors.gold : colors.muted}
+              />
+            ) : (
+              <QuickBoltIcon
+                size={15}
+                color={mode === value ? colors.gold : colors.muted}
+              />
+            )}
+            <Text
+              style={{
+                color: mode === value ? colors.gold : colors.muted,
+                fontSize: 12,
+              }}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {mode === "quick" ? (
+        <QuickCast key={`quick-${topic}`} topic={topic} />
+      ) : (
+        <Encounter key={topic} topic={topic} />
+      )}
     </OracleShell>
   );
 }

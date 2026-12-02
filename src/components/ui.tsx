@@ -349,7 +349,7 @@ const s = StyleSheet.create({
     paddingHorizontal: space(5),
     marginBottom: space(2),
   },
-  btn_primary: { backgroundColor: "#E8D5E9" },
+  btn_primary: { backgroundColor: colors.gold },
   btn_danger: { backgroundColor: "#8E1F18" },
   btn_secondary: {
     backgroundColor: colors.card,

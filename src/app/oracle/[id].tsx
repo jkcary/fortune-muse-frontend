@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { HexagramGlyph } from "@/components/OracleArt";
+import { ElementalAtmosphere } from "@/components/ElementalAtmosphere";
 import { OracleClosingRitual } from "@/components/OracleClosingRitual";
 import { OracleActionGuide } from "@/components/OracleActionGuide";
 import { OracleDiscovery } from "@/components/OracleDiscovery";
@@ -27,12 +28,14 @@ import { OracleGenerationSky } from "@/components/OracleGenerationSky";
 import { api, money } from "@/lib/api";
 import { latestCast, oracle, pendingCast } from "@/lib/oracle";
 import Svg, { SvgXml } from "react-native-svg";
-import { oracleCardSvg, shareOracle } from "@/lib/shareOracle";
+import { hexagramQuote, oracleCardSvg, shareOracle } from "@/lib/shareOracle";
 import { useOracleCast } from "@/lib/useOracleCast";
 import { useSession } from "@/lib/session";
 import { colors, fonts } from "@/lib/theme";
+import { useI18n } from "@/lib/i18n";
 
 export default function Reading() {
+  const { t } = useI18n();
   const { id, canceled } = useLocalSearchParams<{
     id: string;
     canceled?: string;
@@ -42,8 +45,12 @@ export default function Reading() {
   const { width } = useWindowDimensions();
   const mobile = width < 800;
   const [busy, setBusy] = useState(false);
-  const [consent, setConsent] = useState(false);
   const [voucher, setVoucher] = useState(false);
+  const [plan, setPlan] = useState<"single" | "pack5">("single");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [copiedQuote, setCopiedQuote] = useState(false);
+  const [step, setStep] = useState<1 | 2 | 3 | "all">(1);
+  const stepInitialized = useRef(false);
   const [note, setNote] = useState("");
   const [remember, setRemember] = useState(false);
   const [info, setInfo] = useState("");
@@ -77,7 +84,25 @@ export default function Reading() {
       setNote(cast.note);
       initialized.current = true;
     }
+    if (cast && !stepInitialized.current) {
+      stepInitialized.current = true;
+      if (
+        cast.premium ||
+        ["queued", "generating", "refunding", "refunded"].includes(
+          cast.premiumStatus,
+        ) ||
+        cast.order?.status === "pending"
+      ) {
+        setStep("all");
+      }
+    }
   }, [cast]);
+  function goStep(next: 1 | 2 | 3 | "all") {
+    setStep(next);
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
   async function act(fn: () => Promise<void>) {
     setBusy(true);
     setError("");
@@ -95,18 +120,20 @@ export default function Reading() {
     router.push("/sign-in");
   }
   async function upgrade() {
-    if (!me) return signIn();
-    if (!me.email_verified) {
-      setError("Confirm your email before purchasing a deep reading.");
-      return;
-    }
-    if (!consent) {
-      setError("Please confirm the digital reading terms below.");
+    if (!me && plan === "pack5") return signIn();
+    const email = guestEmail.trim();
+    if (!me && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError(t("Enter your email for your receipt to unlock instantly."));
       return;
     }
     await act(async () => {
       const res = await oracle("/oracle/casts/" + id + "/upgrade", {
-        body: { digitalContentConsent: true, useVoucher: voucher },
+        body: {
+          digitalContentConsent: true,
+          useVoucher: Boolean(me && voucher),
+          plan,
+          ...(!me ? { guestEmail: email } : {}),
+        },
       });
       setCast(res.cast);
       if (res.payment.type === "stripe") {
@@ -178,27 +205,177 @@ export default function Reading() {
           />
         </View>
       )}
-      <View style={{ paddingTop: 40, paddingBottom: 25 }}>
-        <Eyebrow love={cast.topic === "love"}>
-          03 / YOUR READING ·{" "}
-          {cast.topic === "love" ? "LOVE & CONNECTION" : "WEALTH & CAREER"}
-        </Eyebrow>
-        <Display size={mobile ? 42 : 58}>
-          Your next{" "}
-          <Text style={{ fontStyle: "italic", color: colors.gold }}>
-            possibility.
-          </Text>
-        </Display>
-        <View style={{ marginTop: 20, maxWidth: 750 }}>
-          <Copy muted localize={false}>
-            “{cast.question}”
-          </Copy>
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 760,
+          alignSelf: "center",
+          gap: 28,
+          paddingTop: 28,
+          paddingBottom: 24,
+        }}
+      >
+        <View
+          style={{
+            position: "relative",
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: "#5F5037",
+            overflow: "hidden",
+            padding: mobile ? 20 : 28,
+            minHeight: mobile ? 164 : 186,
+            justifyContent: "center",
+          }}
+        >
+          <ElementalAtmosphere bits={primary.bits} height={240} />
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 18,
+              zIndex: 1,
+            }}
+          >
+            <View style={{ flex: 1, gap: 6 }}>
+              <Eyebrow love={cast.topic === "love"}>
+                {t("HEXAGRAM")} {String(primary.number).padStart(2, "0")}
+                {transformation
+                  ? ` → ${String(transformation.number).padStart(2, "0")} ${t(transformation.name).toUpperCase()}`
+                  : ""}
+              </Eyebrow>
+              <Display size={mobile ? 36 : 48}>{primary.name}</Display>
+              <Text
+                localize={false}
+                style={{
+                  color: "#E3D6EC",
+                  fontSize: 15,
+                  lineHeight: 24,
+                  fontStyle: "italic",
+                  marginTop: 4,
+                }}
+              >
+                “{cast.question}”
+              </Text>
+            </View>
+            <View
+              style={{
+                padding: 12,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: "#755F43",
+                backgroundColor: "rgba(20, 17, 30, 0.72)",
+              }}
+            >
+              <HexagramGlyph
+                size={mobile ? 56 : 72}
+                bits={primary.bits}
+                moving={moving}
+              />
+            </View>
+          </View>
         </View>
-      </View>
-      <View style={{ paddingBottom: 38 }}>
+
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 10,
+          }}
+        >
+          <View
+            accessibilityRole="tablist"
+            style={{ flexDirection: "row", flex: 1, gap: 8, minWidth: 240 }}
+          >
+            {(
+              [
+                [1, "1 · Insight"],
+                [2, "2 · Two Doors"],
+                [3, "3 · Deeper"],
+              ] as const
+            ).map(([num, label]) => {
+              const active = step === num;
+              const done = typeof step === "number" && step > num;
+              return (
+                <Pressable
+                  key={num}
+                  accessibilityRole="tab"
+                  aria-selected={active}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => goStep(num)}
+                  style={{
+                    flex: 1,
+                    borderTopWidth: 2,
+                    borderColor: active
+                      ? colors.gold
+                      : done
+                        ? "#8E734B"
+                        : colors.line,
+                    paddingTop: 8,
+                    paddingBottom: 4,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      color: active
+                        ? colors.gold
+                        : done
+                          ? colors.ink
+                          : colors.muted,
+                      fontWeight: active ? "600" : "400",
+                    }}
+                  >
+                    {done ? "✓ " : ""}
+                    {t(label)}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => goStep(step === "all" ? 1 : "all")}
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 99,
+              borderWidth: 1,
+              borderColor: step === "all" ? colors.gold : colors.line,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 11,
+                color: step === "all" ? colors.gold : colors.muted,
+              }}
+            >
+              {step === "all" ? "Guided view" : "Full view"}
+            </Text>
+          </Pressable>
+        </View>
+
         <OracleDiscovery
           key={cast.id}
           cast={cast}
+          stage={
+            step === 1
+              ? "insight"
+              : step === 2
+                ? "doors"
+                : step === 3
+                  ? "story"
+                  : "all"
+          }
+          onNext={
+            step === 1
+              ? () => goStep(2)
+              : step === 2
+                ? () => goStep(3)
+                : undefined
+          }
           onUpdated={(next) =>
             setCast((previous) =>
               previous
@@ -216,144 +393,216 @@ export default function Reading() {
             )
           }
         />
-      </View>
-      <View style={{ flexDirection: mobile ? "column" : "row", gap: 30 }}>
-        <View style={{ width: mobile ? "100%" : 310, gap: 18 }}>
+
+        {step === 2 && (
+          <View style={{ alignItems: "flex-start" }}>
+            <Button
+              title="← Back to insight"
+              kind="ghost"
+              onPress={() => goStep(1)}
+            />
+          </View>
+        )}
+
+        {(step === 3 || step === "all") && (
+          <>
+        {step === 3 && (
+          <View style={{ alignItems: "flex-start" }}>
+            <Button
+              title="← Back to two doors"
+              kind="ghost"
+              onPress={() => goStep(2)}
+            />
+          </View>
+        )}
+        <View
+          style={{
+            borderWidth: 1,
+            borderColor: "#5F5037",
+            borderRadius: 16,
+            padding: 18,
+            backgroundColor: "#14121D",
+            flexDirection: mobile ? "column" : "row",
+            alignItems: mobile ? "stretch" : "center",
+            justifyContent: "space-between",
+            gap: 16,
+          }}
+        >
           <View
             style={{
-              borderWidth: 1,
-              borderColor: "#5F5037",
-              borderRadius: 10,
-              padding: 30,
+              flexDirection: "row",
               alignItems: "center",
-              gap: 20,
-              backgroundColor: "#12151B",
+              gap: 14,
+              flex: 1,
             }}
           >
-            <Text
-              style={{ color: colors.gold, fontSize: 9, letterSpacing: 2.5 }}
-            >
-              ORACLE ONE
-            </Text>
-            <Text
-              style={{ color: colors.muted, fontSize: 10, letterSpacing: 2 }}
-            >
-              HEXAGRAM {String(primary.number).padStart(2, "0")}
-            </Text>
-            <View style={{ paddingVertical: 16 }}>
-              <HexagramGlyph size={150} bits={primary.bits} moving={moving} />
+            <HexagramGlyph size={42} bits={primary.bits} moving={moving} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text
+                style={{
+                  color: colors.gold,
+                  fontSize: 10,
+                  letterSpacing: 1.8,
+                }}
+              >
+                {t("HEXAGRAM")} {String(primary.number).padStart(2, "0")} ·{" "}
+                {t(primary.keyword).toUpperCase()}
+              </Text>
+              <Text
+                localize={false}
+                style={{
+                  fontFamily: fonts.display,
+                  fontStyle: "italic",
+                  fontSize: 15,
+                  color: colors.ink,
+                  lineHeight: 22,
+                }}
+              >
+                “{hexagramQuote(cast)}”
+              </Text>
             </View>
-            <Text
-              style={{
-                fontFamily: fonts.display,
-                fontSize: 32,
-                color: colors.ink,
-                textAlign: "center",
-              }}
-            >
-              {primary.name}
-            </Text>
-            <Text
-              style={{ color: colors.gold, fontSize: 11, letterSpacing: 2 }}
-            >
-              {primary.keyword.toUpperCase()}
-            </Text>
-            <View
-              style={{
-                height: 1,
-                width: 50,
-                backgroundColor: "#66563A",
-                marginVertical: 6,
+          </View>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 8,
+              alignItems: "center",
+            }}
+          >
+            <Button
+              title="Save 9:16 Story card  ↗"
+              kind="secondary"
+              disabled={busy}
+              onPress={() => void act(() => shareOracle(cast, nativePng))}
+            />
+            <Button
+              title={copiedQuote ? "Quote copied ✓" : "Copy hexagram quote"}
+              kind="ghost"
+              onPress={() => {
+                const quote = `ORACLE ONE · ${t("HEXAGRAM")} ${String(primary.number).padStart(2, "0")} (${t(primary.name)})\n“${hexagramQuote(cast)}”`;
+                if (
+                  Platform.OS === "web" &&
+                  typeof navigator !== "undefined" &&
+                  navigator.clipboard
+                ) {
+                  void navigator.clipboard.writeText(quote).then(() => {
+                    setCopiedQuote(true);
+                    setTimeout(() => setCopiedQuote(false), 2400);
+                  });
+                } else {
+                  void shareOracle(cast);
+                }
               }}
             />
-            <Text
+          </View>
+        </View>
+
+        <View style={{ gap: 22 }}>
+          <View style={{ gap: 12 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: raw }}
+              onPress={() => setRaw(!raw)}
               style={{
-                fontSize: 11,
-                color: colors.muted,
-                textAlign: "center",
-                lineHeight: 21,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingVertical: 14,
+                paddingHorizontal: 18,
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: colors.line,
+                backgroundColor: "#1B1626",
               }}
             >
-              Discover your patterns.{"\n"}Explore your possibilities.
-            </Text>
-          </View>
-          <Button
-            title="Export your card  ↗"
-            kind="secondary"
-            disabled={busy}
-            onPress={() => void act(() => shareOracle(cast, nativePng))}
-          />
-          <Text style={[s.small, { textAlign: "center" }]}>
-            {Platform.OS === "web" ? "1080 × 1920 PNG." : "1080 × 1920 PNG."}{" "}
-            Your private question and notes are excluded.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: raw }}
-            onPress={() => setRaw(!raw)}
-          >
-            <Text style={[s.link, { textAlign: "center", marginTop: 8 }]}>
-              {raw ? "Hide" : "View"} your original cast {raw ? "−" : "＋"}
-            </Text>
-          </Pressable>
-          {raw && (
-            <Panel>
-              <Text style={s.label}>CAST RECORD</Text>
-              {cast.rounds.map((r, i) => (
-                <Text key={i} style={s.small}>
-                  Line {i + 1} · {r.coins.join(" + ")} = {r.value}
-                </Text>
-              ))}
-              <Text style={s.small}>
-                Bottom to top · {cast.basis.ruleVersion}
+              <Text style={{ color: colors.ink, fontSize: 13 }}>
+                {raw
+                  ? "Hide hexagram symbolism & coin record"
+                  : "View hexagram symbolism & coin record"}
               </Text>
-              <Text style={s.small}>Content: {cast.basis.contentVersion}</Text>
-            </Panel>
-          )}
-        </View>
-        <View style={{ flex: 1, gap: 24 }}>
-          <Panel>
-            <Eyebrow>THE SYMBOLIC STARTING POINT</Eyebrow>
-            <Text style={s.subheading}>{primary.keyword}, in this moment.</Text>
-            <Copy>{primary.meaning}</Copy>
-            <Text style={s.small}>
-              Original editorial reflection on Hexagram {primary.number}. This
-              basic meaning is shared by everyone who receives this hexagram.
-            </Text>
-          </Panel>
-          <Panel>
-            <Eyebrow>WHAT IS CHANGING</Eyebrow>
-            {transformation ? (
-              <>
+              <Text style={{ color: colors.gold, fontSize: 15 }}>
+                {raw ? "−" : "＋"}
+              </Text>
+            </Pressable>
+            {raw && (
+              <Panel>
+                <Eyebrow>THE SYMBOLIC STARTING POINT</Eyebrow>
+                <Text style={s.subheading}>
+                  {primary.keyword}, in this moment.
+                </Text>
+                <Copy>{primary.meaning}</Copy>
                 <View
                   style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 18,
+                    borderTopWidth: 1,
+                    borderColor: colors.line,
+                    paddingTop: 14,
+                    gap: 10,
                   }}
                 >
-                  <HexagramGlyph bits={transformation.bits} size={65} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.subheading}>{transformation.name}</Text>
-                    <Text style={s.small}>
-                      Transformed hexagram {transformation.number}
-                    </Text>
-                  </View>
+                  <Eyebrow>WHAT IS CHANGING</Eyebrow>
+                  {transformation ? (
+                    <>
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 14,
+                        }}
+                      >
+                        <HexagramGlyph bits={transformation.bits} size={52} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={s.subheading}>{transformation.name}</Text>
+                          <Text style={s.small}>
+                            Transformed hexagram {transformation.number}
+                          </Text>
+                        </View>
+                      </View>
+                      <Copy muted>
+                        {t(
+                          "Lines {positions} switch between solid and broken to form this hexagram.",
+                          { positions: moving.join(", ") },
+                        )}
+                      </Copy>
+                      {premium ? (
+                        <Copy>{transformation.meaning}</Copy>
+                      ) : (
+                        <Text style={s.small}>
+                          Your cast carries moving lines toward Hexagram{" "}
+                          {transformation.number} ({transformation.name}).
+                          Unlock the deep reading below to explore how this
+                          shift applies to your exact crossroads.
+                        </Text>
+                      )}
+                    </>
+                  ) : (
+                    <Copy>
+                      No moving lines appeared in your cast. Stay with the
+                      primary theme and consider what it brings into focus.
+                    </Copy>
+                  )}
                 </View>
-                <Copy muted>
-                  Moving {moving.length === 1 ? "line" : "lines"}{" "}
-                  {moving.join(", ")} change into their opposite.
-                </Copy>
-                <Copy>{transformation.meaning}</Copy>
-              </>
-            ) : (
-              <Copy>
-                No moving lines appeared in your cast. There is no separate
-                transformed hexagram. Stay with the primary theme and consider
-                what it brings into focus.
-              </Copy>
+                <View
+                  style={{
+                    borderTopWidth: 1,
+                    borderColor: colors.line,
+                    paddingTop: 14,
+                    gap: 6,
+                  }}
+                >
+                  <Text style={s.label}>CAST RECORD</Text>
+                  {cast.rounds.map((r, i) => (
+                    <Text key={i} style={s.small}>
+                      Line {i + 1} · {r.coins.join(" + ")} = {r.value}
+                    </Text>
+                  ))}
+                  <Text style={s.small}>
+                    Traditional three-coin method · Bottom to top
+                  </Text>
+                </View>
+              </Panel>
             )}
-          </Panel>
+          </View>
           {premium ? (
             <Panel>
               <Eyebrow>YOUR PERSONAL INTERPRETATION</Eyebrow>
@@ -413,65 +662,195 @@ export default function Reading() {
           ) : (
             <Panel>
               <Eyebrow>GO A LITTLE DEEPER</Eyebrow>
-              <Text style={s.subheading}>What does this mean for you?</Text>
-              <Copy muted>
-                A personal interpretation connecting your question, your context
-                and this exact hexagram. Includes one practical next step and
-                two follow-up questions.
-              </Copy>
-              <Text
+              <Text style={s.subheading}>
+                See how this crossroads shifts next.
+              </Text>
+              <View
                 style={{
-                  fontSize: 28,
-                  color: colors.ink,
-                  fontFamily: fonts.display,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: "#5F5037",
+                  backgroundColor: "#14111E",
+                  padding: 16,
+                  gap: 12,
+                  overflow: "hidden",
                 }}
               >
-                {me?.super
-                  ? "Complimentary"
-                  : voucher
-                    ? "Use your voucher"
-                    : money(299)}
-                <Text style={s.small}> / one reading · no subscription</Text>
-              </Text>
-              <Text style={s.small}>
-                Sales tax is added at checkout where applicable.
-              </Text>
-              {me && !me.email_verified && (
-                <View style={{ gap: 12 }}>
-                  <Copy>
-                    Check your email to confirm your account before purchasing.
-                  </Copy>
-                  <Button
-                    title="Resend confirmation email"
-                    kind="secondary"
-                    onPress={() =>
-                      void act(async () => {
-                        await api("/auth/resend-verification", { body: {} });
-                        setInfo("Confirmation email sent.");
-                      })
-                    }
-                  />
-                  <Button
-                    title="I’ve confirmed my email"
-                    kind="ghost"
-                    onPress={() =>
-                      void act(async () => {
-                        await refresh();
-                      })
-                    }
-                  />
+                <Text
+                  style={{
+                    color: colors.gold,
+                    fontSize: 10,
+                    letterSpacing: 1.8,
+                  }}
+                >
+                  🔒 LOCKED · PERSONAL SHIFT & 2 FOLLOW-UPS
+                </Text>
+                <Text
+                  localize={false}
+                  style={{
+                    color: colors.ink,
+                    fontFamily: fonts.display,
+                    fontSize: 18,
+                    lineHeight: 26,
+                  }}
+                >
+                  {cast.glimpse?.deepTeaser ??
+                    (transformation
+                      ? t(
+                          "Moving toward Hexagram {number} ({name}) reveals what quietly shifts once you take the first step.",
+                          {
+                            number: transformation.number,
+                            name: t(transformation.name),
+                          },
+                        )
+                      : t(
+                          "Hexagram {number} ({name}) holds a sharper mirror for the choice right in front of you.",
+                          {
+                            number: primary.number,
+                            name: t(primary.name),
+                          },
+                        ))}
+                </Text>
+                <View
+                  accessible={false}
+                  importantForAccessibility="no-hide-descendants"
+                  pointerEvents="none"
+                  style={[
+                    { gap: 8, paddingTop: 4 },
+                    Platform.OS === "web"
+                      ? ({ filter: "blur(5px)", userSelect: "none" } as any)
+                      : { opacity: 0.22 },
+                  ]}
+                >
+                  <Text style={{ color: colors.gold, fontSize: 10, letterSpacing: 1.4 }}>
+                    A CLOSER LOOK AT CHANGE
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
+                    The tension between what feels safe today and what gives you room to grow points to one specific boundary you have not named yet.
+                  </Text>
+                  <Text style={{ color: colors.gold, fontSize: 10, letterSpacing: 1.4, marginTop: 4 }}>
+                    YOUR CONCRETE NEXT MOVE · 2 PRIVATE FOLLOW-UPS
+                  </Text>
+                  <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 20 }}>
+                    Before committing to either side, test the single assumption that carries the most weight in the next seven days.
+                  </Text>
                 </View>
+              </View>
+              {!me?.super && !voucher && (
+                <View
+                  accessibilityRole="radiogroup"
+                  style={{
+                    flexDirection: mobile ? "column" : "row",
+                    gap: 10,
+                  }}
+                >
+                  {(
+                    [
+                      [
+                        "single",
+                        money(299),
+                        "Single deep reading",
+                        "One-time · no subscription",
+                        null,
+                      ],
+                      [
+                        "pack5",
+                        money(999),
+                        "5-Reading Pack",
+                        "This reading + 4 permanent credits · never expires",
+                        "SAVE 33%",
+                      ],
+                    ] as const
+                  ).map(([key, price, label, sub, badge]) => {
+                    const active = plan === key;
+                    return (
+                      <Pressable
+                        key={key}
+                        accessibilityRole="radio"
+                        aria-checked={active}
+                        accessibilityState={{ checked: active }}
+                        onPress={() => setPlan(key)}
+                        style={{
+                          flex: 1,
+                          padding: 14,
+                          borderRadius: 12,
+                          borderWidth: 1,
+                          borderColor: active ? colors.gold : colors.line,
+                          backgroundColor: active ? "#2B2038" : "transparent",
+                          gap: 4,
+                        }}
+                      >
+                        <View
+                          style={{
+                            flexDirection: "row",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 22,
+                              color: colors.ink,
+                              fontFamily: fonts.display,
+                            }}
+                          >
+                            {price}
+                          </Text>
+                          {badge && (
+                            <Text
+                              style={{
+                                fontSize: 10,
+                                letterSpacing: 1.4,
+                                color: colors.gold,
+                              }}
+                            >
+                              {badge}
+                            </Text>
+                          )}
+                        </View>
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            color: active ? colors.gold : colors.ink,
+                          }}
+                        >
+                          {label}
+                        </Text>
+                        <Text style={s.small}>{sub}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+              {(me?.super || voucher) && (
+                <Text
+                  style={{
+                    fontSize: 28,
+                    color: colors.ink,
+                    fontFamily: fonts.display,
+                  }}
+                >
+                  {me?.super ? "Complimentary" : "Use your credit"}
+                  <Text style={s.small}> / one reading · no subscription</Text>
+                </Text>
               )}
               {me && me.freeReadings > 0 && !me.super && (
                 <Check checked={voucher} onChange={setVoucher}>
                   Use one of my free reading vouchers.
                 </Check>
               )}
-              {me && (
-                <Check checked={consent} onChange={setConsent}>
-                  I understand this is digital content for entertainment,
-                  delivered after payment. Delivery failures are refunded.
-                </Check>
+              {!me && plan === "single" && cast.order?.status !== "pending" && (
+                <Field
+                  label="Email for receipt & instant unlock"
+                  placeholder="you@example.com"
+                  value={guestEmail}
+                  onChangeText={(v) => {
+                    setGuestEmail(v);
+                    if (error) setError("");
+                  }}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
               )}
               {cast.order?.status === "pending" &&
               cast.order.provider === "dev" ? (
@@ -484,10 +863,11 @@ export default function Reading() {
                     loading={busy}
                     onPress={() =>
                       void act(async () => {
-                        await api("/payments/dev/confirm", {
+                        await oracle("/payments/dev/confirm", {
                           body: { orderId: cast.order!.id },
+                          castId: id,
                         });
-                        await reload();
+                        await Promise.all([reload(), refresh()]);
                       })
                     }
                   />
@@ -495,15 +875,33 @@ export default function Reading() {
               ) : (
                 <Button
                   title={
-                    me
-                      ? "Get your deep reading  ↗"
-                      : "Sign in to explore deeper  ↗"
+                    me?.super
+                      ? "Unlock complimentary reading  ↗"
+                      : voucher
+                        ? "Unlock with my credit  ↗"
+                        : plan === "pack5"
+                          ? me
+                            ? "Unlock 5-Reading Pack · $9.99  ↗"
+                            : "Sign in to unlock 5-Pack · $9.99  ↗"
+                          : "Unlock this reading · $2.99  ↗"
                   }
                   loading={busy}
                   onPress={() => void upgrade()}
                 />
               )}
-              {(cast.order?.status === "pending" || canceled) && me && (
+              <Text style={s.small}>
+                One-time payment, no subscription. Digital reflection content;
+                delivery failures are refunded automatically. Sales tax added at
+                checkout where applicable.
+              </Text>
+              {!me && plan === "single" && (
+                <Button
+                  title="Already have an account? Sign in"
+                  kind="ghost"
+                  onPress={() => void signIn()}
+                />
+              )}
+              {(cast.order?.status === "pending" || canceled) && (
                 <Button
                   title="Cancel checkout and return to your free reading"
                   kind="ghost"
@@ -765,6 +1163,8 @@ export default function Reading() {
             </Panel>
           )}
         </View>
+          </>
+        )}
       </View>
     </OracleShell>
   );

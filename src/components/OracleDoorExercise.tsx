@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { LocalizedText as Text } from "./LocalizedText";
-import { Button, ErrorText, Loading } from "./ui";
 import { Copy } from "./OracleShell";
 import { oracle, type OracleCast } from "@/lib/oracle";
 import { useI18n } from "@/lib/i18n";
@@ -17,7 +16,7 @@ export function OracleDoorExercise({
   door: "a" | "b";
   onUpdated: (cast: OracleCast) => void;
 }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const [content, setContent] = useState<OracleDoorExerciseContent | null>(
     cast.doorExerciseContent ?? null,
   );
@@ -26,11 +25,12 @@ export function OracleDoorExercise({
     cast.journey.doorExercise.door === door
       ? cast.journey.doorExercise
       : null;
+  const [expanded, setExpanded] = useState(Boolean(saved && content));
   const [priority, setPriority] = useState(saved?.priority ?? ""),
     [cost, setCost] = useState(saved?.cost ?? "");
   const [loading, setLoading] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState<"generate" | "save" | null>(null);
   const alive = useRef(true),
     sequence = useRef(0),
     saveLock = useRef(false);
@@ -43,7 +43,7 @@ export function OracleDoorExercise({
   async function generate(selection?: { priority: string; cost: string }) {
     const revision = ++sequence.current;
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       const result = await oracle<{ cast: OracleCast }>(
         `/oracle/casts/${cast.id}/door-exercise`,
@@ -56,19 +56,13 @@ export function OracleDoorExercise({
       setContent(result.cast.doorExerciseContent ?? null);
       onUpdated(result.cast);
     } catch {
-      if (alive.current && revision === sequence.current)
-        setError(
-          selection
-            ? "Your personal reflection could not be generated. Please retry."
-            : "Your personal options could not be generated. Please retry.",
-        );
+      if (alive.current && revision === sequence.current) setError("generate");
     } finally {
       if (alive.current && revision === sequence.current) setLoading(false);
     }
   }
   useEffect(() => {
     alive.current = true;
-    if (!cast.doorExerciseContent) void generate();
     return () => {
       alive.current = false;
       sequence.current++;
@@ -86,7 +80,7 @@ export function OracleDoorExercise({
     if ((kind === "priority" ? priority : cost) === id) return;
     sequence.current++;
     setLoading(false);
-    setError("");
+    setError(null);
     if (kind === "priority") setPriority(id);
     else setCost(id);
   }
@@ -94,7 +88,7 @@ export function OracleDoorExercise({
     if (!priority || !cost || saveLock.current) return;
     saveLock.current = true;
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       const result = await oracle<{ cast: OracleCast }>(
         `/oracle/casts/${cast.id}/journey`,
@@ -105,12 +99,23 @@ export function OracleDoorExercise({
       );
       if (alive.current) onUpdated(result.cast);
     } catch {
-      if (alive.current)
-        setError("Your choices could not be saved. Please retry.");
+      if (alive.current) setError("save");
     } finally {
       saveLock.current = false;
       if (alive.current) setBusy(false);
     }
+  }
+  function toggle() {
+    if (!expanded && !content && !loading && !error) void generate();
+    setExpanded(!expanded);
+  }
+  function retry() {
+    if (loading || busy) return;
+    if (error === "save") void save();
+    else
+      void generate(
+        content && priority && cost ? { priority, cost } : undefined,
+      );
   }
   function choices(
     items: { id: string; label: string }[],
@@ -142,7 +147,7 @@ export function OracleDoorExercise({
                     ? colors.gold
                     : colors.love
                   : colors.line,
-              borderRadius: 14,
+              borderRadius: 8,
             }}
           >
             <Text
@@ -163,81 +168,151 @@ export function OracleDoorExercise({
   return (
     <View
       style={{
-        gap: 14,
+        gap: 10,
         borderTopWidth: 1,
         borderColor: colors.line,
-        paddingTop: 18,
       }}
     >
-      <Text style={{ color: colors.gold, fontSize: 12 }}>
-        TRY THIS POSSIBILITY ON
-      </Text>
-      {content && (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("Talk it through")}
+        accessibilityState={{ expanded }}
+        aria-expanded={expanded}
+        onPress={toggle}
+        style={{
+          minHeight: 44,
+          flexDirection: "row",
+          alignItems: "center",
+          alignSelf: "flex-start",
+          gap: 8,
+        }}
+      >
+        <Text style={{ color: colors.gold, fontSize: 14 }}>
+          Talk it through
+        </Text>
+        <Text
+          accessibilityElementsHidden
+          aria-hidden
+          style={{ color: colors.gold }}
+        >
+          {expanded ? "−" : "+"}
+        </Text>
+      </Pressable>
+      {expanded && (
         <>
-          <Copy localize={false}>{content.priorityQuestion}</Copy>
-          {choices(content.priorities, "priority")}
-          {priority && (
+          {content && (
             <>
-              <Copy localize={false}>{content.costQuestion}</Copy>
-              {choices(content.costs, "cost")}
+              <Copy localize={false}>{content.priorityQuestion}</Copy>
+              {choices(content.priorities, "priority")}
+              {priority && (
+                <>
+                  <Copy localize={false}>{content.costQuestion}</Copy>
+                  {choices(content.costs, "cost")}
+                </>
+              )}
+              {reflection && (
+                <View
+                  style={{
+                    gap: 8,
+                    borderLeftWidth: 1,
+                    borderColor: colors.line,
+                    paddingLeft: 14,
+                    marginTop: 6,
+                  }}
+                >
+                  <Text
+                    localize={false}
+                    style={{ color: colors.gold, fontSize: 13, lineHeight: 22 }}
+                  >
+                    {reflection.summary}
+                  </Text>
+                  <Copy localize={false}>{reflection.prompt}</Copy>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      columnGap: 16,
+                    }}
+                  >
+                    <Text style={{ color: colors.muted, fontSize: 11 }}>
+                      AI reflection
+                    </Text>
+                    {kept ? (
+                      <Text style={{ color: colors.muted, fontSize: 13 }}>
+                        Choices saved
+                      </Text>
+                    ) : (
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={busy}
+                        onPress={() => void save()}
+                        style={{ minHeight: 44, justifyContent: "center" }}
+                      >
+                        {busy ? (
+                          <ActivityIndicator color={colors.gold} size="small" />
+                        ) : (
+                          <Text style={{ color: colors.gold, fontSize: 13 }}>
+                            Save choices
+                          </Text>
+                        )}
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+              )}
+              {content.language !== lang && (
+                <Copy muted>
+                  Saved reflections keep their original language.
+                </Copy>
+              )}
             </>
           )}
-          {reflection && (
+          {loading && (
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
+              <ActivityIndicator color={colors.gold} size="small" />
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ color: colors.muted, fontSize: 13 }}
+              >
+                Thinking it through…
+              </Text>
+            </View>
+          )}
+          {!!error && !loading && (
             <View
               style={{
-                gap: 12,
-                padding: 16,
-                borderRadius: 16,
-                backgroundColor: "#3A2D46",
+                flexDirection: "row",
+                alignItems: "center",
+                flexWrap: "wrap",
+                columnGap: 12,
               }}
             >
               <Text
-                localize={false}
-                style={{ color: colors.gold, fontSize: 13, lineHeight: 22 }}
+                accessibilityLiveRegion="polite"
+                style={{ color: colors.muted, fontSize: 13 }}
               >
-                {reflection.summary}
+                {error === "save"
+                  ? "That didn’t save."
+                  : content
+                    ? "I couldn’t finish that thought."
+                    : "I couldn’t come up with options just now."}
               </Text>
-              <Copy localize={false}>{reflection.prompt}</Copy>
-              <Text style={{ color: colors.muted, fontSize: 11 }}>
-                AI-generated for your question and choices.
-              </Text>
-              <Button
-                title={kept ? "Choices kept" : "Keep these choices"}
-                kind="secondary"
-                disabled={kept}
-                loading={busy}
-                onPress={() => void save()}
-              />
+              <Pressable
+                accessibilityRole="button"
+                onPress={retry}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text style={{ color: colors.gold, fontSize: 13 }}>
+                  Try again
+                </Text>
+              </Pressable>
             </View>
-          )}
-          {content.language !== lang && (
-            <Copy muted>Saved reflections keep their original language.</Copy>
           )}
         </>
       )}
-      {loading && (
-        <Loading
-          label={
-            content
-              ? "Connecting your choices with your situation…"
-              : "Creating personal options from your question…"
-          }
-        />
-      )}
-      <ErrorText>{error}</ErrorText>
-      {!!error && !loading && (
-        <Button
-          title="Retry personal options"
-          kind="secondary"
-          onPress={() =>
-            void generate(priority && cost ? { priority, cost } : undefined)
-          }
-        />
-      )}
-      <Copy muted>
-        You can skip this exercise or change your choices. Your next step is
-        yours to write.
-      </Copy>
     </View>
   );
 }

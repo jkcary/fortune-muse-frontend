@@ -15,7 +15,7 @@ export function LanguageSelect({ compact = false }: { compact?: boolean }) {
         height: 40,
         boxSizing: "border-box",
         padding: compact ? "0 12px" : "0 18px",
-        border: "1px solid #70516F",
+        border: `1px solid ${colors.line}`,
         borderRadius: 999,
         backgroundColor: "transparent",
         outline: focused ? `2px solid ${colors.gold}` : undefined,

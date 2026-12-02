@@ -596,6 +596,31 @@ function ClosingExperience({
                   </View>
                 )}
                 <ErrorText>{error}</ErrorText>
+                <View
+                  style={{
+                    padding: 14,
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    borderColor: colors.line,
+                    backgroundColor: "#1D172B",
+                    gap: 10,
+                  }}
+                >
+                  <Text style={styles.small}>
+                    Want a quiet minute to let this reading settle?
+                  </Text>
+                  <Button
+                    title="Light a lantern in my garden  ↗"
+                    kind="secondary"
+                    onPress={() => {
+                      dismiss();
+                      router.push({
+                        pathname: "/garden",
+                        params: { from: "reading" },
+                      });
+                    }}
+                  />
+                </View>
                 <Button
                   title="Return to your day"
                   onPress={() => {
@@ -667,7 +692,7 @@ function ClosingExperience({
   );
 }
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#160F22" },
+  screen: { flex: 1, backgroundColor: colors.bg },
   toolbar: {
     paddingHorizontal: 22,
     paddingVertical: 16,

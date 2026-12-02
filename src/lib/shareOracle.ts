@@ -17,6 +17,14 @@ const esc = (s: string) =>
         "'": "&apos;",
       })[c]!,
   );
+/** Crisp public-safe one-sentence quote for the card preview, clipboard, and 9:16 Story export. */
+export function hexagramQuote(cast: OracleCast): string {
+  if (!cast.basis) return "";
+  const language = currentLang();
+  const meaning = translate(language, cast.basis.primary.meaning).trim();
+  const match = meaning.match(/^.+?[.!?。！？](?=\s|$)/);
+  return (match ? match[0] : meaning).trim();
+}
 /** Only approved public fields enter the export; questions, notes and context are excluded. */
 export function oracleCardSvg(
   cast: OracleCast,
@@ -25,61 +33,78 @@ export function oracleCardSvg(
   if (!cast.basis) return "";
   if (options.closing) return closingCardSvg(cast, options);
   const source = cast.basis.primary;
+  const shift = cast.basis.transformation;
   const language = currentLang();
   const h = {
     ...source,
     name: translate(language, source.name),
     keyword: translate(language, source.keyword),
-    meaning: translate(language, source.meaning),
+    meaning: hexagramQuote(cast),
   };
   const lines = [...h.bits]
     .map((b, i) => {
-      const y = 770 - i * 52;
+      const y = 760 - i * 52;
+      const isMoving = cast.basis!.moving.includes(i + 1);
+      const fill = isMoving ? "#F3D9A4" : "#E8C8A0";
       return b === "1"
-        ? '<rect x="340" y="' + y + '" width="400" height="18" fill="#E8C8A0"/>'
+        ? '<rect x="340" y="' + y + '" width="400" height="18" rx="4" fill="' + fill + '"/>'
         : '<rect x="340" y="' +
             y +
-            '" width="170" height="18" fill="#E8C8A0"/><rect x="570" y="' +
+            '" width="170" height="18" rx="4" fill="' +
+            fill +
+            '"/><rect x="570" y="' +
             y +
-            '" width="170" height="18" fill="#E8C8A0"/>';
+            '" width="170" height="18" rx="4" fill="' +
+            fill +
+            '"/>';
     })
     .join("");
-  const chinese = /[\u3400-\u9FFF]/.test(h.meaning);
-  const words = chinese ? Array.from(h.meaning) : h.meaning.split(" ");
+  const quoteText = `“${h.meaning}”`;
+  const chinese = /[\u3400-\u9FFF]/.test(quoteText);
+  const words = chinese ? Array.from(quoteText) : quoteText.split(" ");
   const rows: string[] = [];
   let line = "";
   const separator = chinese ? "" : " ";
   for (const word of words) {
     const next = line + (line ? separator : "") + word;
-    if (line && next.length > (chinese ? 26 : 43)) {
+    if (line && next.length > (chinese ? 20 : 34)) {
       rows.push(line);
       line = word;
     } else line = next;
   }
   if (line) rows.push(line);
+  const shiftBadge = shift
+    ? ` · ${translate(language, "SHIFTING TO")} ${String(shift.number).padStart(2, "0")}`
+    : "";
   const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920"><rect width="1080" height="1920" fill="#15101F"/><rect x="55" y="55" width="970" height="1810" rx="18" stroke="#71536F" fill="none"/><circle cx="540" cy="640" r="330" fill="none" stroke="#71536F"/><circle cx="540" cy="640" r="380" fill="none" stroke="#46314F"/><text x="540" y="190" text-anchor="middle" fill="#E8C8A0" font-family="Georgia" font-size="34" letter-spacing="9">ORACLE ONE</text>' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">' +
+    '<defs><radialGradient id="g" cx="50%" cy="32%" r="72%"><stop offset="0%" stop-color="#352349"/><stop offset="100%" stop-color="#110C1A"/></radialGradient></defs>' +
+    '<rect width="1080" height="1920" fill="url(#g)"/><rect x="55" y="55" width="970" height="1810" rx="28" stroke="#71536F" stroke-opacity="0.7" fill="none"/><circle cx="540" cy="630" r="330" fill="none" stroke="#E8C8A0" stroke-opacity="0.32"/><circle cx="540" cy="630" r="385" fill="none" stroke="#71536F" stroke-opacity="0.45"/><text x="540" y="185" text-anchor="middle" fill="#E8C8A0" font-family="Georgia" font-size="34" letter-spacing="9">ORACLE ONE</text>' +
     lines +
-    '<text x="540" y="1070" text-anchor="middle" fill="#C1B5CF" font-family="sans-serif" font-size="24" letter-spacing="7">' +
+    '<text x="540" y="1065" text-anchor="middle" fill="#C1B5CF" font-family="sans-serif" font-size="23" letter-spacing="6">' +
     translate(language, "HEXAGRAM") +
     " " +
-    h.number +
-    '</text><text x="540" y="1180" text-anchor="middle" fill="#FAF1FA" font-family="Georgia" font-size="64">' +
+    String(h.number).padStart(2, "0") +
+    esc(shiftBadge) +
+    '</text><text x="540" y="1172" text-anchor="middle" fill="#FAF1FA" font-family="Georgia" font-size="66">' +
     esc(h.name) +
-    '</text><text x="540" y="1250" text-anchor="middle" fill="#E8C8A0" font-family="Georgia" font-size="35">' +
-    esc(h.keyword) +
+    '</text><text x="540" y="1240" text-anchor="middle" fill="#E8C8A0" font-family="Georgia" font-size="32" letter-spacing="3">' +
+    esc(h.keyword.toUpperCase()) +
     "</text>" +
+    '<line x1="460" y1="1296" x2="620" y2="1296" stroke="#71536F" stroke-width="2"/>' +
     rows
       .map(
         (r, i) =>
           '<text x="540" y="' +
-          (1390 + i * 46) +
-          '" text-anchor="middle" fill="#C1B5CF" font-family="sans-serif" font-size="28">' +
+          (1385 + i * 54) +
+          '" text-anchor="middle" fill="#FAF1FA" font-family="Georgia" font-style="italic" font-size="36">' +
           esc(r) +
           "</text>",
       )
       .join("") +
-    '<text x="540" y="1750" text-anchor="middle" fill="#C1B5CF" font-family="sans-serif" font-size="19">' +
+    '<text x="540" y="1725" text-anchor="middle" fill="#E8C8A0" font-family="sans-serif" font-size="20" letter-spacing="5">' +
+    esc(translate(language, "AN ANCIENT DECISION RITUAL")) +
+    '</text><text x="540" y="1770" text-anchor="middle" fill="#C1B5CF" font-family="sans-serif" font-size="18">' +
     translate(
       language,
       "For adults 18+. Entertainment and personal reflection.",

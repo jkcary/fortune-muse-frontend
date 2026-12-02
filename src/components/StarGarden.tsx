@@ -9,7 +9,8 @@ import {
 } from "react-native";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { useAudioPlayer } from "expo-audio";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
+import { latestCast } from "@/lib/oracle";
 import { LocalizedText as Text } from "./LocalizedText";
 import { Copy, Display, Eyebrow, OracleShell } from "./OracleShell";
 import { Button, ErrorText } from "./ui";
@@ -222,6 +223,11 @@ function GardenGame() {
     setRotations(next);
     setMoves((n) => n + 1);
   }
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const [recentCastId, setRecentCastId] = useState<string | null>(null);
+  useEffect(() => {
+    void latestCast.get().then((id) => setRecentCastId(id));
+  }, []);
   const cell = Math.min(76, (boardWidth - (level.size - 1) * 5) / level.size);
   const stars = level.tiles.filter((tile) => tile.star).length;
   const nextReward = DECOR.find((d) => d.at > state.completed.length);
@@ -235,11 +241,26 @@ function GardenGame() {
   return (
     <View style={{ paddingVertical: 28, gap: 24 }}>
       <View style={{ gap: 10 }}>
-        <Eyebrow>A LITTLE PLAY. A PLACE OF YOUR OWN.</Eyebrow>
+        <Eyebrow>
+          {from === "reading"
+            ? "AFTER YOUR READING · A QUIET PAUSE"
+            : "A QUIET ROOM BETWEEN DECISIONS"}
+        </Eyebrow>
         <Display size={width < 700 ? 40 : 58}>Star Lantern Garden</Display>
         <Copy muted>
-          Turn the paths. Light every star. Bring the pearl to life.
+          {from === "reading"
+            ? "Take a quiet minute to let your reading settle. Turn the paths and light a lantern for tonight’s question."
+            : "Turn the paths. Light every star. A calm place to let your thoughts settle."}
         </Copy>
+        {recentCastId && (
+          <View style={{ alignItems: "flex-start", marginTop: 4 }}>
+            <Button
+              title="Return to my reading  ↗"
+              kind="ghost"
+              onPress={() => router.push(`/oracle/${recentCastId}`)}
+            />
+          </View>
+        )}
       </View>
       <View
         style={{
@@ -285,7 +306,10 @@ function GardenGame() {
                 {t("Lantern {number}", { number: level.id })}
               </Text>
               <Text style={{ color: colors.gold, fontSize: 12 }}>
-                {t(level.theme)} · {t("{count} turns", { count: moves })}
+                {t(level.theme)} ·{" "}
+                {t(moves === 1 ? "{count} turn" : "{count} turns", {
+                  count: moves,
+                })}
               </Text>
             </View>
             <View style={{ flexDirection: "row", gap: 14, flexWrap: "wrap" }}>
@@ -548,7 +572,12 @@ function GardenGame() {
               )}
               {!!hints && (
                 <Text style={{ color: colors.muted, fontSize: 11 }}>
-                  {t("{count} guiding turns used", { count: hints })}
+                  {t(
+                    hints === 1
+                      ? "{count} guiding turn used"
+                      : "{count} guiding turns used",
+                    { count: hints },
+                  )}
                 </Text>
               )}
             </View>
@@ -627,9 +656,14 @@ function GardenGame() {
                 {t("Next: {reward}", { reward: t(nextReward.label) })}
               </Text>
               <Text style={{ color: colors.muted, fontSize: 12 }}>
-                {t("{count} more lanterns to unlock", {
-                  count: nextReward.at - state.completed.length,
-                })}
+                {t(
+                  nextReward.at - state.completed.length === 1
+                    ? "{count} more lantern to unlock"
+                    : "{count} more lanterns to unlock",
+                  {
+                    count: nextReward.at - state.completed.length,
+                  },
+                )}
               </Text>
             </View>
           )}

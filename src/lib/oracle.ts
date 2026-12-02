@@ -37,12 +37,18 @@ export const latestCast = {
 // Browser tokens stay in this tab's session storage; private questions are never stored here.
 export async function oracle<T = any>(
   path: string,
-  opts: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  opts: {
+    method?: string;
+    body?: unknown;
+    signal?: AbortSignal;
+    castId?: string;
+  } = {},
 ) {
-  const id = path.match(/^\/oracle\/casts\/([^/]+)/)?.[1];
+  const { castId, ...rest } = opts;
+  const id = castId ?? path.match(/^\/oracle\/casts\/([^/]+)/)?.[1];
   const token = id ? await get(`oracle_${id}`) : null;
   return api<T>(path, {
-    ...opts,
+    ...rest,
     headers: token ? { "X-Oracle-Token": token } : {},
   });
 }

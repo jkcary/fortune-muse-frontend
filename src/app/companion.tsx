@@ -415,7 +415,7 @@ function CompanionContent({ castId }: { castId?: string }) {
             Try the words here first.
           </Text>
           <Copy muted>
-            You can practise without sending a message to anyone.
+            You can practice without sending a message to anyone.
           </Copy>
           <ErrorText>{castError}</ErrorText>
           {!!castError && (
@@ -460,11 +460,22 @@ function CompanionContent({ castId }: { castId?: string }) {
             kind="secondary"
             disabled={!observation.trim() || !request.trim()}
             onPress={() => {
+              const fact = observation.trim().replace(/[.!?。！？]+$/, "");
+              const req = request.trim().replace(/[.!?。！？]+$/, "");
+              const alreadyQuestion =
+                /^(?:could|can|would|will|may|might|shall|should|do|does|did|is|are|have|has)\b/i.test(
+                  req,
+                ) || /^(?:我们可以|我們可以|我可以|能不能|可以|能否)/.test(req);
               setSentence(
-                t("I noticed {fact}. Could we {request}?", {
-                  fact: observation.trim().replace(/[.!?。！？]+$/, ""),
-                  request: request.trim().replace(/[.!?。！？]+$/, ""),
-                }),
+                alreadyQuestion
+                  ? t("I noticed {fact}. {request}?", {
+                      fact,
+                      request: req.replace(/^[a-z]/, (c) => c.toUpperCase()),
+                    })
+                  : t("I noticed {fact}. Could we {request}?", {
+                      fact,
+                      request: req,
+                    }),
               );
               setPreview(true);
             }}

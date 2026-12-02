@@ -36,10 +36,10 @@ export default function RootLayout() {
           <GardenProvider>
           <LanguageSync />
           <Head>
-            <title>ORACLE ONE · I Ching readings for love & money</title>
+            <title>ORACLE ONE · An ancient decision ritual for modern crossroads</title>
             <meta
               name="description"
-              content="Explore love and money through the I Ching. Cast your coins, discover your hexagram and explore a personalized interpretation. For adults 18+."
+              content="An ancient I Ching decision ritual for modern crossroads. Bring a career, relationship, or life dilemma, cast three coins, and leave with one clear next step. For adults 18+."
             />
           </Head>
           <StatusBar style="light" />

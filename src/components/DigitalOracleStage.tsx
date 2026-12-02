@@ -114,7 +114,7 @@ export function DigitalOracleStage({
       .match(/.{1,36}/gu)
       ?.slice(-4) ?? [];
   return (
-    <View style={[s.stage, { height: compact ? 430 : 570 }]}>
+    <View style={[s.stage, { height: compact ? 320 : 390 }]}>
       <Svg
         style={StyleSheet.absoluteFill}
         width="100%"
@@ -210,8 +210,9 @@ export function DigitalOracleStage({
         style={[
           s.person,
           {
-            width: compact ? 300 : 410,
-            height: compact ? 375 : 512,
+            top: compact ? 10 : 12,
+            width: compact ? 236 : 296,
+            height: compact ? 295 : 370,
             transform: [
               {
                 translateY: breath.interpolate({
@@ -275,7 +276,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-end",
   },
-  person: { position: "absolute", bottom: -10, alignSelf: "center" },
+  person: { position: "absolute", alignSelf: "center" },
   image: {
     position: "absolute",
     top: 0,

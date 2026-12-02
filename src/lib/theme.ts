@@ -1,17 +1,17 @@
 import { Platform } from "react-native";
 export const colors = {
-  bg: "#15101F",
-  card: "#241B31",
-  ink: "#FAF1FA",
-  muted: "#C1B5CF",
-  line: "#4A385B",
-  gold: "#E8C8A0",
-  goldDeep: "#E8C8A0",
-  red: "#E8C8A0",
+  bg: "#141419",
+  card: "#201F26",
+  ink: "#F0EADF",
+  muted: "#B4ACAB",
+  line: "#49423B",
+  gold: "#CDB17E",
+  goldDeep: "#AC8B58",
+  red: "#CDB17E",
   redSoft: "#302239",
   green: "#A8D7CB",
-  wealth: "#E8C8A0",
-  love: "#EDB5D3",
+  wealth: "#CDB17E",
+  love: "#C9ABAC",
 };
 export const space = (n: number) => n * 4;
 export const radius = 12;

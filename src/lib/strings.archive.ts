@@ -1,4 +1,5 @@
 export const ARCHIVE_ZH: [string, string, string][] = [
+  ["My next step and notes", "记下我的下一步", "記下我的下一步"],
   [
     "Your question text is sent to AI for this reflection. It is not saved in your garden.",
     "这些问题文字将发送给 AI 生成本次解读，不会保存在庭院记录中。",
@@ -154,6 +155,14 @@ export const ARCHIVE_ZH: [string, string, string][] = [
     "正在根據你的問題生成專屬選項…",
   ],
   ["Retry personal options", "重试个性化生成", "重試個人化生成"],
+  ["Talk it through", "再聊两句", "再聊兩句"],
+  ["Thinking it through…", "让我想想…", "讓我想想…"],
+  ["I couldn’t come up with options just now.", "刚才没想出合适的选项。", "剛才沒想出合適的選項。"],
+  ["I couldn’t finish that thought.", "刚才没能接着聊下去。", "剛才沒能接著聊下去。"],
+  ["That didn’t save.", "刚才没存上。", "剛才沒存上。"],
+  ["AI reflection", "AI 提示", "AI 提示"],
+  ["Save choices", "保存选择", "儲存選擇"],
+  ["Choices saved", "已保存", "已儲存"],
   [
     "Make room for the actual work.",
     "把这一步，真正写下来。",

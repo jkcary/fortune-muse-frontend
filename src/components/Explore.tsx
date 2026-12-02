@@ -2,16 +2,23 @@ import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { LocalizedText as Text } from "./LocalizedText";
-import { OracleArt } from "./PearlOracleArt";
-import { Copy, Display, Eyebrow, OracleShell } from "./OracleShell";
-import { OracleGuidePortrait } from "./OracleGuidePortrait";
+import { CompassEntrance } from "./CompassEntrance";
+import { Copy, Eyebrow, OracleShell } from "./OracleShell";
 import { OracleStorySky } from "./OracleStorySky";
 import { OracleReturnHome } from "./OracleReturnHome";
 import { GardenInvitation } from "./GardenInvitation";
 import { OracleGlowButton } from "./OracleGlowButton";
+import {
+  ArchDoorIcon,
+  CareerStarIcon,
+  ChatHaloIcon,
+  ConstellationIcon,
+  StarSproutIcon,
+  TwinMoonsIcon,
+} from "./OracleIcons";
 import { isKeptStory, isSavedReading, mergeStory } from "@/lib/storyReturn";
 import type { OracleReturnPreferences } from "@/lib/oracle-contract";
-import { Button, ErrorText } from "./ui";
+import { Button, ErrorText, Loading } from "./ui";
 import { latestCast, oracle, pendingCast, type OracleCast } from "@/lib/oracle";
 import { useSession } from "@/lib/session";
 import { colors, fonts } from "@/lib/theme";
@@ -20,6 +27,7 @@ export default function Explore() {
   const { width } = useWindowDimensions();
   const mobile = width < 760;
   const { me } = useSession();
+  const [startingNew, setStartingNew] = useState(false);
   const [recent, setRecent] = useState<OracleCast | null>(null);
   const [casts, setCasts] = useState<OracleCast[]>([]);
   const [ownerId, setOwnerId] = useState<string | null>(null);
@@ -85,6 +93,7 @@ export default function Explore() {
   const visibleCasts = ownerId === me?.id ? casts : [];
   const hasStory = visibleCasts.some((c) => isSavedReading(c));
   const hasConstellation = visibleCasts.some((c) => isKeptStory(c));
+  const resolvingStories = Boolean(me && ownerId !== me.id && !error);
   function updateStory(next: OracleCast) {
     setCasts((previous) =>
       previous.map((c) => (c.id === next.id ? mergeStory(c, next) : c)),
@@ -93,8 +102,11 @@ export default function Explore() {
     if (chapter) setHighlight({ id: next.id, chapter });
   }
   return (
-    <OracleShell>
-      {me && hasStory && (
+    <OracleShell
+      key={startingNew ? "ritual" : "home"}
+      immersive={startingNew}
+    >
+      {me && hasStory && !startingNew && (
         <>
           <View
             style={{
@@ -139,7 +151,7 @@ export default function Explore() {
             <Copy muted>Have something else on your mind?</Copy>
             <OracleGlowButton
               title="Explore a new question"
-              onPress={() => router.push("/ask")}
+              onPress={() => setStartingNew(true)}
             />
           </View>
         </>
@@ -154,86 +166,22 @@ export default function Explore() {
           />
         </View>
       )}
-      {!hasStory && (
-        <View
-          style={[
-            s.hero,
-            {
-              flexDirection: mobile ? "column" : "row",
-              paddingTop: mobile ? 30 : 50,
-            },
-          ]}
-        >
-          <View style={{ flex: 1, zIndex: 1, gap: 18 }}>
-            <Eyebrow>A SMALL RITUAL. A NEW POSSIBILITY.</Eyebrow>
-            <Display size={mobile ? 47 : 72}>
-              Which way{"\n"}
-              <Text style={{ fontStyle: "italic", color: "#E2C4EE" }}>
-                feels like you?
-              </Text>
-            </Display>
-            <Copy muted>
-              Bring a choice, a feeling, or a little curiosity. Find a fresh
-              perspective, explore two paths, and take one small step.
-            </Copy>
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: 12,
-              }}
-            >
-              <Button
-                title="Meet my possibilities ↗"
-                onPress={() => router.push("/ask")}
-                style={{ borderRadius: 999, paddingHorizontal: 25 }}
-              />
-              <Text style={s.micro}>FREE TO EXPLORE · NO ACCOUNT NEEDED</Text>
-            </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-                paddingTop: 8,
-              }}
-            >
-              <OracleGuidePortrait size={42} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={{ color: colors.gold, fontSize: 12 }}>
-                  Meet Selene
-                </Text>
-                <Text style={s.small}>
-                  Your AI guide for the question that’s yours.
-                </Text>
-              </View>
-            </View>
-          </View>
-          <View
-            style={{
-              width: mobile ? "100%" : 420,
-              alignItems: "center",
-              marginTop: mobile ? 12 : -10,
-              height: mobile ? 230 : 405,
-            }}
-          >
-            <OracleArt size={mobile ? 250 : 430} />
-            <Text
-              style={[
-                s.micro,
-                { position: "absolute", bottom: mobile ? 0 : 5 },
-              ]}
-            >
-              THREE COINS. TWO PATHS. YOUR NEXT CHAPTER.
-            </Text>
-          </View>
+      {resolvingStories && (
+        <View style={{ paddingVertical: 70 }}>
+          <Loading label="Returning to your stories…" />
         </View>
       )}
-      <GardenInvitation/>
-      <View style={{ paddingTop: 34, paddingBottom: 20, gap: 10 }}>
+      {!resolvingStories && (!hasStory || startingNew) && <CompassEntrance />}
+      {startingNew && hasStory && (
+        <Button
+          title="Return to my stories"
+          kind="ghost"
+          onPress={() => setStartingNew(false)}
+        />
+      )}
+      <View style={{ paddingTop: 28, paddingBottom: 16, gap: 6 }}>
         <Eyebrow>START WHERE YOU ARE</Eyebrow>
-        <Text style={s.title}>What’s taking up space in your mind?</Text>
+        <Text style={s.title}>What’s on your mind tonight?</Text>
       </View>
       <View style={{ flexDirection: mobile ? "column" : "row", gap: 14 }}>
         {(
@@ -242,25 +190,28 @@ export default function Explore() {
               "wealth",
               "01",
               "A choice at work",
-              "Two opportunities. A new direction. A question about what comes next.",
+              "Next role, new direction, or a bold move.",
               "Find my next step ↗",
+              <CareerStarIcon key="c" size={42} />,
             ],
             [
               "love",
               "02",
               "Someone on my mind",
-              "A conversation to have. A connection to understand. Space for your own needs.",
+              "A hard conversation or a closer bond.",
               "Explore my connection ↗",
+              <TwinMoonsIcon key="l" size={42} />,
             ],
             [
               "wealth",
               "03",
               "A little curiosity",
-              "You don’t need a big dilemma. Explore one small change for the week ahead.",
+              "No big dilemma—just one small spark.",
               "See what opens up ↗",
+              <StarSproutIcon key="s" size={42} />,
             ],
           ] as const
-        ).map(([topic, n, title, copy, label]) => (
+        ).map(([topic, n, title, copy, label, icon]) => (
           <Pressable
             key={n}
             accessibilityRole="link"
@@ -275,26 +226,36 @@ export default function Explore() {
             }
             style={({ pressed }) => [
               s.path,
-              { opacity: pressed ? 0.8 : 1, flex: mobile ? undefined : 1 },
+              { opacity: pressed ? 0.85 : 1, flex: mobile ? undefined : 1 },
             ]}
           >
-            <Text
+            <View
               style={{
-                color: n === "02" ? colors.love : colors.gold,
-                fontSize: 11,
-                letterSpacing: 2,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
               }}
             >
-              {n} /
-            </Text>
+              {icon}
+              <Text
+                style={{
+                  color: n === "02" ? colors.love : colors.gold,
+                  fontSize: 11,
+                  letterSpacing: 2,
+                }}
+              >
+                {n} /
+              </Text>
+            </View>
             <Text style={s.pathTitle}>{title}</Text>
             <Text style={s.description}>{copy}</Text>
-            <Text style={{ color: colors.gold, fontSize: 12, marginTop: 13 }}>
+            <Text style={{ color: colors.gold, fontSize: 12, marginTop: 6 }}>
               {label}
             </Text>
           </Pressable>
         ))}
       </View>
+      <GardenInvitation />
       {recent && (
         <View style={s.resume}>
           <Text style={s.small}>
@@ -311,50 +272,54 @@ export default function Explore() {
           />
         </View>
       )}
-      <View style={{ paddingTop: 48, gap: 25 }}>
-        <Eyebrow>A LITTLE MYSTERY. SOMETHING YOU CAN USE.</Eyebrow>
-        <View style={{ flexDirection: mobile ? "column" : "row", gap: 26 }}>
-          {[
-            [
-              "01",
-              "A question, in your words",
-              "Talk it through with Selene. Review your words before the coins.",
-            ],
-            [
-              "02",
-              "Two doors to open",
-              "See a fresh angle on your actual question. Explore possibilities at your own pace.",
-            ],
-            [
-              "03",
-              "A story to come back to",
-              "Keep a small step. Return with what happened, and see your story take shape.",
-            ],
-          ].map(([n, title, copy]) => (
+      <View
+        style={{
+          paddingTop: 34,
+          flexDirection: mobile ? "column" : "row",
+          gap: 12,
+        }}
+      >
+        {(
+          [
+            ["01", "Ask in your words", "Chat with Selene or 30s quick cast", <ChatHaloIcon key="1" size={20} />],
+            ["02", "Open one door", "Two calm angles on your crossroads", <ArchDoorIcon key="2" size={20} />],
+            ["03", "Keep one step", "Return anytime as things unfold", <ConstellationIcon key="3" size={20} />],
+          ] as const
+        ).map(([n, title, copy, icon]) => (
+          <View
+            key={n}
+            style={{
+              flex: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              padding: 16,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: colors.line,
+              backgroundColor: "#1A1526",
+            }}
+          >
             <View
-              key={n}
               style={{
-                flex: 1,
-                gap: 12,
-                borderTopWidth: 1,
-                borderColor: colors.line,
-                paddingTop: 20,
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                backgroundColor: "#261E38",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              <Text style={s.micro}>{n} /</Text>
-              <Text
-                style={{
-                  color: colors.ink,
-                  fontFamily: fonts.display,
-                  fontSize: 23,
-                }}
-              >
+              {icon}
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ color: colors.ink, fontSize: 14, fontWeight: "500" }}>
                 {title}
               </Text>
-              <Copy muted>{copy}</Copy>
+              <Text style={s.small}>{copy}</Text>
             </View>
-          ))}
-        </View>
+          </View>
+        ))}
       </View>
       <View style={{ paddingVertical: 42, gap: 12, alignItems: "center" }}>
         <Text style={s.small}>
@@ -387,7 +352,7 @@ const s = StyleSheet.create({
     lineHeight: 39,
   },
   path: {
-    backgroundColor: "#281D34",
+    backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.line,
     borderRadius: 22,

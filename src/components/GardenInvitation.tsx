@@ -21,20 +21,20 @@ export function GardenInvitation() {
         marginTop: 24,
       }}
     >
-      <Eyebrow>NO QUESTION NEEDED</Eyebrow>
+      <Eyebrow>BETWEEN DECISIONS · QUIET UNWIND</Eyebrow>
       <Text
-        style={{ fontFamily: fonts.display, fontSize: 30, color: colors.ink }}
+        style={{ fontFamily: fonts.display, fontSize: 28, color: colors.ink }}
       >
-        A little light, just for you.
+        Let your mind settle before—or after—a question.
       </Text>
       <GardenArt decor={state.decor} lights={state.completed.length} />
       <Copy muted>
-        A small light-path puzzle. Twelve lanterns to discover. A garden to make
-        your own.
+        Twelve gentle light-path lanterns with no timers or scores—a quiet room
+        to clear your head and let an answer sink in.
       </Copy>
       <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
         <Button
-          title="Play Star Lantern Garden ↗"
+          title="Enter Star Lantern Garden ↗"
           onPress={() => router.push("/garden")}
         />
         <Button

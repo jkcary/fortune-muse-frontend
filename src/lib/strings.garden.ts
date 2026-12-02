@@ -15,6 +15,57 @@ export const GARDEN_ZH: [string, string, string][] = [
     "玩一小局，留一处自己的天地。",
     "玩一小局，留一處自己的天地。",
   ],
+  [
+    "BETWEEN DECISIONS · QUIET UNWIND",
+    "抉择间隙 · 静心片刻",
+    "抉擇間隙 · 靜心片刻",
+  ],
+  [
+    "Let your mind settle before—or after—a question.",
+    "起卦之前或解卦之后，让思绪先静下来。",
+    "起卦之前或解卦之後，讓思緒先靜下來。",
+  ],
+  [
+    "Twelve gentle light-path lanterns with no timers or scores—a quiet room to clear your head and let an answer sink in.",
+    "十二盏无倒计时、无积分的光路星灯——一处让你理清思绪、让答案慢慢沉淀的安静庭院。",
+    "十二盞無倒數計時、無積分的光路星燈——一處讓你理清思緒、讓答案慢慢沉澱的安靜庭院。",
+  ],
+  [
+    "Enter Star Lantern Garden ↗",
+    "走进星灯庭院 ↗",
+    "走進星燈庭院 ↗",
+  ],
+  [
+    "Want a quiet minute to let this reading settle?",
+    "想留一分钟，让今晚的解读慢慢沉淀下来吗？",
+    "想留一分鐘，讓今晚的解讀慢慢沉澱下來嗎？",
+  ],
+  [
+    "Light a lantern in my garden  ↗",
+    "去星灯庭院点亮一盏灯  ↗",
+    "去星燈庭院點亮一盞燈  ↗",
+  ],
+  [
+    "AFTER YOUR READING · A QUIET PAUSE",
+    "解读之后 · 静心沉淀",
+    "解讀之後 · 靜心沉澱",
+  ],
+  [
+    "A QUIET ROOM BETWEEN DECISIONS",
+    "抉择之间的安静庭院",
+    "抉擇之間的安靜庭院",
+  ],
+  [
+    "Take a quiet minute to let your reading settle. Turn the paths and light a lantern for tonight’s question.",
+    "花一分钟让刚才的解读慢慢沉淀。转动光路，为今晚的问题点亮一盏星灯。",
+    "花一分鐘讓剛才的解讀慢慢沉澱。轉動光路，為今晚的問題點亮一盞星燈。",
+  ],
+  [
+    "Turn the paths. Light every star. A calm place to let your thoughts settle.",
+    "转动轨道，点亮每颗星——一处让思绪沉淀的安静空间。",
+    "轉動軌道，點亮每顆星——一處讓思緒沉澱的安靜空間。",
+  ],
+  ["Return to my reading  ↗", "回到我的解读  ↗", "回到我的解讀  ↗"],
   ["Star Lantern Garden", "星灯庭院", "星燈庭院"],
   [
     "Turn the paths. Light every star. Bring the pearl to life.",
@@ -22,6 +73,7 @@ export const GARDEN_ZH: [string, string, string][] = [
     "旋轉軌道，點亮每顆星，讓珍珠煥發光芒。",
   ],
   ["Lantern {number}", "第 {number} 盏星灯", "第 {number} 盞星燈"],
+  ["{count} turn", "{count} 次旋转", "{count} 次旋轉"],
   ["{count} turns", "{count} 次旋转", "{count} 次旋轉"],
   ["Water", "水", "水"],
   ["Mountain", "山", "山"],
@@ -65,6 +117,11 @@ export const GARDEN_ZH: [string, string, string][] = [
   ["Play this lantern again", "再玩这一关", "再玩這一關"],
   ["Show me one turn", "帮我接通一处", "幫我接通一處"],
   ["Start over", "重新开始", "重新開始"],
+  [
+    "{count} guiding turn used",
+    "已使用 {count} 次引导",
+    "已使用 {count} 次引導",
+  ],
   [
     "{count} guiding turns used",
     "已使用 {count} 次引导",
@@ -129,6 +186,11 @@ export const GARDEN_ZH: [string, string, string][] = [
     "訪客庭院儲存在此裝置上，與帳戶庭院分別儲存。",
   ],
   ["Next: {reward}", "下一件：{reward}", "下一件：{reward}"],
+  [
+    "{count} more lantern to unlock",
+    "再点亮 {count} 盏星灯即可解锁",
+    "再點亮 {count} 盞星燈即可解鎖",
+  ],
   [
     "{count} more lanterns to unlock",
     "再点亮 {count} 盏星灯即可解锁",
@@ -349,7 +411,7 @@ export const GARDEN_ZH: [string, string, string][] = [
     "先在這裡，試著說一次。",
   ],
   [
-    "You can practise without sending a message to anyone.",
+    "You can practice without sending a message to anyone.",
     "可以安心排练，不会向任何人发送消息。",
     "可以安心排練，不會向任何人傳送訊息。",
   ],
@@ -366,6 +428,11 @@ export const GARDEN_ZH: [string, string, string][] = [
     "I noticed {fact}. Could we {request}?",
     "我注意到{fact}。我们可以{request}吗？",
     "我注意到{fact}。我們可以{request}嗎？",
+  ],
+  [
+    "I noticed {fact}. {request}?",
+    "我注意到{fact}。{request}？",
+    "我注意到{fact}。{request}？",
   ],
   [
     "Read it once. Does it sound like you? Change anything you want.",

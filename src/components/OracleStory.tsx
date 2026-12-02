@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
-import { Copy, Eyebrow, Panel } from "./OracleShell";
+import { Copy } from "./OracleShell";
+import { SettingsDisclosure } from "./SettingsDisclosure";
 import { Button, ErrorText, Field } from "./ui";
 import { useSession } from "@/lib/session";
 import { currentLang } from "@/lib/i18n";
@@ -66,8 +67,7 @@ export function OracleStory({
     }
   }
   return (
-    <Panel>
-      <Eyebrow>YOUR NEXT CHAPTER</Eyebrow>
+    <SettingsDisclosure title="My next step and notes">
       <Text
         style={{ fontFamily: fonts.display, color: colors.ink, fontSize: 28 }}
       >
@@ -245,6 +245,6 @@ export function OracleStory({
           {info}
         </Text>
       )}
-    </Panel>
+    </SettingsDisclosure>
   );
 }

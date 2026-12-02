@@ -4,7 +4,7 @@ import { useFocusEffect } from "expo-router";
 import { useCalmMotion } from "@/components/OracleArt";
 
 /** Decorative motion pauses off screen, in the background, and for reduced motion. */
-export function useAmbientMotion(duration = 3000) {
+export function useAmbientMotion(duration = 3000, enabled = true) {
   const reduced = useCalmMotion();
   const [focused, setFocused] = useState(false);
   const [foreground, setForeground] = useState(
@@ -24,7 +24,7 @@ export function useAmbientMotion(duration = 3000) {
     return () => sub.remove();
   }, []);
   useEffect(() => {
-    if (reduced || !focused || !foreground) {
+    if (!enabled || reduced || !focused || !foreground) {
       phase.setValue(0.4);
       return;
     }
@@ -46,6 +46,6 @@ export function useAmbientMotion(duration = 3000) {
     );
     animation.start();
     return () => animation.stop();
-  }, [phase, reduced, focused, foreground, duration]);
+  }, [phase, reduced, focused, foreground, duration, enabled]);
   return { phase, reduced };
 }

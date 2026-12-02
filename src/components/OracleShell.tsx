@@ -1,6 +1,6 @@
 import { LocalizedText as Text } from "@/components/LocalizedText";
 import { router, usePathname } from "expo-router";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Pressable,
   ScrollView,
@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CelestialBackdrop, PearlSurface } from "./CelestialSurface";
+import { CompassMedallion } from "./OracleCompass";
 import { LanguageSelect } from "./LanguageSelect";
 import { Button, ErrorText } from "./ui";
 import { useI18n } from "@/lib/i18n";
@@ -19,37 +20,47 @@ import { colors, fonts } from "@/lib/theme";
 export function OracleShell({
   children,
   wide = true,
+  immersive = false,
 }: {
   children: ReactNode;
   wide?: boolean;
+  immersive?: boolean;
 }) {
   const { width } = useWindowDimensions();
   const mobile = width < 1000;
   const { me } = useSession();
-  const { lang, setLang, languageError } = useI18n();
+  const { lang, setLang, languageError, t } = useI18n();
   const path = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [path]);
   const accountLink = (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push(me ? "/profile" : "/sign-in")}
-      style={[s.signIn, mobile && { paddingHorizontal: 12 }]}
+      style={[s.signIn, mobile && { paddingHorizontal: 10, paddingVertical: 8 }]}
     >
       <Text style={s.signInText}>{me ? "My account" : "Sign in"}</Text>
       <Text style={[s.signInText, { color: colors.gold }]}>↗</Text>
     </Pressable>
   );
+  const go = (href: "/home" | "/journal" | "/garden" | "/calendar" | "/collection") => {
+    setMenuOpen(false);
+    router.push(href);
+  };
   const navigationLinks = (
     <View
       style={{
         flexDirection: "row",
         alignItems: "center",
-        gap: mobile ? 14 : 24,
+        gap: mobile ? 16 : 24,
         flexWrap: "wrap",
         width: mobile ? "100%" : undefined,
         rowGap: 12,
       }}
     >
-      <Pressable accessibilityRole="link" onPress={() => router.push("/home")}>
+      <Pressable accessibilityRole="link" onPress={() => go("/home")}>
         <Text
           style={[
             s.navText,
@@ -59,36 +70,24 @@ export function OracleShell({
           Explore
         </Text>
       </Pressable>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push("/journal")}
-      >
+      <Pressable accessibilityRole="link" onPress={() => go("/journal")}>
         <Text style={[s.navText, path === "/journal" && { color: colors.ink }]}>
           Journal
         </Text>
       </Pressable>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push("/garden")}
-      >
+      <Pressable accessibilityRole="link" onPress={() => go("/garden")}>
         <Text style={[s.navText, path === "/garden" && { color: colors.ink }]}>
           Garden
         </Text>
       </Pressable>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push("/calendar")}
-      >
+      <Pressable accessibilityRole="link" onPress={() => go("/calendar")}>
         <Text
           style={[s.navText, path === "/calendar" && { color: colors.ink }]}
         >
           Calendar
         </Text>
       </Pressable>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push("/collection")}
-      >
+      <Pressable accessibilityRole="link" onPress={() => go("/collection")}>
         <Text
           style={[s.navText, path === "/collection" && { color: colors.ink }]}
         >
@@ -109,45 +108,92 @@ export function OracleShell({
         <View
           style={[
             s.nav,
-            { paddingHorizontal: mobile ? 20 : 40 },
-            mobile && { flexWrap: "wrap", paddingVertical: 18, rowGap: 16 },
+            { paddingHorizontal: mobile ? 16 : 40 },
+            mobile && {
+              flexWrap: "nowrap",
+              paddingVertical: 12,
+              minHeight: 62,
+              gap: 8,
+            },
           ]}
         >
           <Pressable
             accessibilityRole="link"
             accessibilityLabel="ORACLE ONE home"
-            onPress={() => router.push("/home")}
+            onPress={() => go("/home")}
             style={s.logo}
           >
-            <Text style={[s.mark, mobile && { fontSize: 24 }]}>✳</Text>
+            <CompassMedallion size={mobile ? 24 : 30} />
             <Text
               style={[
                 s.wordmark,
-                mobile && { fontSize: 11, letterSpacing: 1.3 },
+                mobile && { fontSize: 11, letterSpacing: 1.2 },
+                width < 360 && { display: "none" },
               ]}
             >
               ORACLE<Text style={{ fontWeight: "400" }}> ONE</Text>
             </Text>
           </Pressable>
-          {mobile && navigationLinks}
           <View
             style={{
               flexDirection: "row",
               alignItems: "center",
-              gap: mobile ? 24 : 32,
-              width: mobile ? "100%" : undefined,
+              gap: mobile ? 8 : 32,
               justifyContent: "flex-end",
             }}
           >
             {!mobile && navigationLinks}
             <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: mobile ? 6 : 10,
+              }}
             >
               {accountLink}
               <LanguageSelect compact={mobile} />
+              {mobile && !immersive && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t(menuOpen ? "Close" : "Menu")}
+                  accessibilityState={{ expanded: menuOpen }}
+                  aria-expanded={menuOpen}
+                  onPress={() => setMenuOpen((v) => !v)}
+                  style={[
+                    s.signIn,
+                    {
+                      paddingHorizontal: 10,
+                      paddingVertical: 8,
+                      borderColor: menuOpen ? colors.gold : colors.line,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      color: menuOpen ? colors.gold : colors.ink,
+                      fontSize: 14,
+                    }}
+                  >
+                    {menuOpen ? "✕" : "☰"}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </View>
         </View>
+        {mobile && !immersive && menuOpen && (
+          <View
+            style={{
+              paddingHorizontal: 20,
+              paddingVertical: 14,
+              borderBottomWidth: 1,
+              borderColor: colors.line,
+              backgroundColor: "#171222",
+            }}
+          >
+            {navigationLinks}
+          </View>
+        )}
         {languageError && (
           <View
             style={{
@@ -196,6 +242,11 @@ export function OracleShell({
             }}
           >
             {[
+              ["Explore", "/home"],
+              ["Journal", "/journal"],
+              ["Garden", "/garden"],
+              ["Calendar", "/calendar"],
+              ["Collection", "/collection"],
               ["Language", "/profile"],
               ["Our method", "/method"],
               ["Privacy", "/legal/privacy"],
@@ -323,7 +374,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    borderColor: "#45324F",
+    borderColor: colors.line,
     gap: 12,
   },
   logo: { flexDirection: "row", alignItems: "center", gap: 10 },
@@ -344,7 +395,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: "#70516F",
+    borderColor: colors.line,
     borderRadius: 999,
   },
   signInText: {
