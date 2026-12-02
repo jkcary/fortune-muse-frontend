@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { LocalizedText as Text } from "./LocalizedText";
 import { ActionStepIcon } from "./OracleIcons";
 import { Copy } from "./OracleShell";
@@ -16,6 +16,7 @@ export function OracleActionGuide({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
   const request = useRef<AbortController | null>(null);
   const alive = useRef(true);
   useEffect(() => {
@@ -64,7 +65,7 @@ export function OracleActionGuide({
       </Text>
       {structured ? (
         <>
-          <View style={{ gap: 12 }}>
+          <View style={{ gap: 14 }}>
             {parts.map((part, index) => {
               const section = part.match(
                 /^([1-4][.)]\s[^:\n：]{1,48})[:：\n]\s*([\s\S]*)$/,
@@ -84,14 +85,24 @@ export function OracleActionGuide({
                       )
                   : section[1]
                 : "";
+              const isScript = index === 2;
+              const bodyText = section ? section[2].trim() : part;
               return (
                 <View
                   key={index}
                   style={{
-                    borderLeftWidth: 2,
-                    borderColor: index === 3 ? colors.love : colors.line,
-                    paddingLeft: 15,
-                    gap: 7,
+                    borderRadius: 16,
+                    borderWidth: 1,
+                    borderColor: isScript
+                      ? "rgba(232, 200, 160, 0.34)"
+                      : index === 3
+                        ? "rgba(234, 195, 217, 0.25)"
+                        : colors.line,
+                    backgroundColor: isScript
+                      ? "rgba(232, 200, 160, 0.06)"
+                      : "#1B1628",
+                    padding: 18,
+                    gap: 10,
                   }}
                 >
                   {section ? (
@@ -100,23 +111,72 @@ export function OracleActionGuide({
                         style={{
                           flexDirection: "row",
                           alignItems: "center",
+                          justifyContent: "space-between",
                           gap: 8,
                         }}
                       >
-                        <ActionStepIcon step={index} size={18} />
-                        <Text
-                          localize={false}
+                        <View
                           style={{
-                            color: colors.gold,
-                            fontSize: 13,
-                            fontWeight: "600",
-                            lineHeight: 22,
+                            flexDirection: "row",
+                            alignItems: "center",
+                            gap: 8,
+                            flex: 1,
                           }}
                         >
-                          {heading}
-                        </Text>
+                          <ActionStepIcon step={index} size={18} />
+                          <Text
+                            localize={false}
+                            style={{
+                              color: index === 3 ? colors.love : colors.gold,
+                              fontSize: 13,
+                              fontWeight: "600",
+                              lineHeight: 22,
+                            }}
+                          >
+                            {heading}
+                          </Text>
+                        </View>
+                        {isScript && Platform.OS === "web" && (
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => {
+                              if (
+                                typeof navigator !== "undefined" &&
+                                navigator.clipboard
+                              ) {
+                                void navigator.clipboard
+                                  .writeText(bodyText)
+                                  .then(() => {
+                                    setCopied(true);
+                                    setTimeout(() => setCopied(false), 2200);
+                                  });
+                              }
+                            }}
+                            style={{
+                              paddingHorizontal: 10,
+                              paddingVertical: 5,
+                              borderRadius: 99,
+                              borderWidth: 1,
+                              borderColor: colors.gold,
+                            }}
+                          >
+                            <Text style={{ color: colors.gold, fontSize: 11 }}>
+                              {copied ? "Copied ✓" : "Copy message"}
+                            </Text>
+                          </Pressable>
+                        )}
                       </View>
-                      <Copy localize={false}>{section[2].trim()}</Copy>
+                      <Text
+                        localize={false}
+                        style={{
+                          color: isScript ? colors.ink : "#E2D8EC",
+                          fontSize: 15,
+                          lineHeight: 27,
+                          fontStyle: isScript ? "italic" : "normal",
+                        }}
+                      >
+                        {bodyText}
+                      </Text>
                     </>
                   ) : (
                     <Copy localize={false}>{part}</Copy>

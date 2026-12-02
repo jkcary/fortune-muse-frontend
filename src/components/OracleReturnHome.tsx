@@ -1,8 +1,9 @@
 import { useRef, useState, useEffect } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import { Copy, Eyebrow } from "./OracleShell";
+import { SparkIcon } from "./OracleIcons";
 import { OracleStoryUpdate } from "./OracleStoryUpdate";
 import { OracleJourneyProgress } from "./OracleJourneyProgress";
 import { Button, ErrorText } from "./ui";
@@ -82,28 +83,40 @@ export function OracleReturnHome({
   }
   return (
     <View
-      style={{
-        borderWidth: 1,
-        borderColor: colors.line,
-        borderRadius: 20,
-        padding: 14,
-        gap: 8,
-        backgroundColor: "#281D34",
-      }}
+      style={[
+        {
+          flex: 1,
+          minHeight: 248,
+          borderWidth: 1,
+          borderColor: "rgba(214, 189, 139, 0.26)",
+          borderRadius: 22,
+          padding: 20,
+          gap: 14,
+          backgroundColor: "#241A33",
+          justifyContent: "space-between",
+        },
+        Platform.OS === "web" &&
+          ({
+            boxShadow:
+              "0 14px 36px rgba(7, 4, 14, 0.48), 0 2px 8px rgba(7, 4, 14, 0.32), inset 0 1px 0 rgba(255, 245, 220, 0.07)",
+          } as any),
+      ]}
     >
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
         <View
           style={{
-            width: 30,
-            height: 30,
-            borderRadius: 15,
+            width: 36,
+            height: 36,
+            borderRadius: 18,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: "#403044",
-            marginTop: 3,
+            backgroundColor: "rgba(232, 200, 160, 0.12)",
+            borderWidth: 1,
+            borderColor: "rgba(232, 200, 160, 0.25)",
+            marginTop: 2,
           }}
         >
-          <Text style={{ color: colors.gold, fontSize: 20 }}>✧</Text>
+          <SparkIcon size={18} />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text
@@ -115,20 +128,27 @@ export function OracleReturnHome({
               lineHeight: 13,
             }}
           >
-            {following ? "YOUR NEXT CHAPTER" : "A STORY YOU KEPT"}
+            {following ? "FOLLOW UP ON THIS READING" : "SAVED READING"}
           </Text>
           <Text
             accessibilityRole="header"
+            localize={false}
+            numberOfLines={2}
+            ellipsizeMode="tail"
             style={{
               color: colors.ink,
               fontFamily: fonts.display,
               fontSize: 20,
-              lineHeight: 25,
+              lineHeight: 27,
             }}
           >
-            {following
-              ? "How did your small step go?"
-              : "Your story is here, at your pace."}
+            {story.question?.trim()
+              ? `“${story.question.trim()}”`
+              : t(
+                  following
+                    ? "How did your small step go?"
+                    : "Your story is here, at your pace.",
+                )}
           </Text>
           <Text
             localize={false}
@@ -143,6 +163,21 @@ export function OracleReturnHome({
               day: "numeric",
             })}
           </Text>
+          {!revealed && Boolean(story.journey?.action?.trim()) && (
+            <Text
+              localize={false}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+              style={{
+                color: "#DDD1EA",
+                fontSize: 12,
+                lineHeight: 18,
+                marginTop: 4,
+              }}
+            >
+              ✦ {story.journey!.action.trim()}
+            </Text>
+          )}
         </View>
         <Pressable
           accessibilityRole="button"
@@ -165,46 +200,88 @@ export function OracleReturnHome({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t(
-          revealed ? "Hide my question & step" : "Show my question & step",
+          revealed ? "Close progress update" : "Record how it went",
         )}
         accessibilityState={{ expanded: revealed, disabled: busy }}
         disabled={busy}
         onPress={() => setRevealed(!revealed)}
-        style={{
+        style={({ pressed }) => ({
           minHeight: 44,
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 8,
-          borderTopWidth: 1,
-          borderColor: colors.line,
-          paddingTop: 5,
-        }}
+          paddingHorizontal: 14,
+          paddingVertical: 10,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderColor: revealed
+            ? colors.gold
+            : "rgba(232, 200, 160, 0.24)",
+          backgroundColor: revealed
+            ? "rgba(232, 200, 160, 0.14)"
+            : "rgba(232, 200, 160, 0.07)",
+          opacity: pressed ? 0.85 : 1,
+        })}
       >
-        <Text style={{ color: colors.gold, fontSize: 12, flex: 1 }}>
-          {revealed ? "Hide my question & step" : "Show my question & step"}
+        <Text
+          style={{
+            color: colors.gold,
+            fontSize: 13,
+            fontWeight: "600",
+            flex: 1,
+          }}
+        >
+          {revealed ? "Close progress update" : "Record how it went"}
         </Text>
-        <Text style={{ color: colors.gold, fontSize: 17 }}>
+        <Text style={{ color: colors.gold, fontSize: 17, lineHeight: 20 }}>
           {revealed ? "−" : "+"}
         </Text>
       </Pressable>
       <OracleJourneyProgress key={story.id} cast={story} compact/>
       {revealed && (
-        <View
-          style={{
-            borderLeftWidth: 1,
-            borderColor: colors.gold,
-            paddingLeft: 12,
-            gap: 10,
-          }}
-        >
-          <Copy localize={false}>{story.question}</Copy>
-          {!!story.journey?.action && (
-            <>
-              <Eyebrow>YOUR SMALL STEP</Eyebrow>
-              <Copy localize={false}>{story.journey.action}</Copy>
-            </>
-          )}
+        <View style={{ gap: 14 }}>
+          <View
+            style={{
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: "rgba(214, 189, 139, 0.2)",
+              backgroundColor: "#1B1528",
+              padding: 14,
+              gap: 8,
+            }}
+          >
+            <Text
+              localize={false}
+              style={{
+                color: colors.ink,
+                fontSize: 14,
+                lineHeight: 22,
+                fontWeight: "500",
+              }}
+            >
+              {story.question}
+            </Text>
+            {!!story.journey?.action && (
+              <View style={{ gap: 3 }}>
+                <Text
+                  style={{
+                    color: colors.gold,
+                    fontSize: 10,
+                    letterSpacing: 1.4,
+                  }}
+                >
+                  YOUR SMALL STEP
+                </Text>
+                <Text
+                  localize={false}
+                  style={{ color: "#D9CEE4", fontSize: 13, lineHeight: 21 }}
+                >
+                  {story.journey.action}
+                </Text>
+              </View>
+            )}
+          </View>
           {(following || updatedId === story.id) && (
             <OracleStoryUpdate
               key={story.id}
@@ -217,12 +294,14 @@ export function OracleReturnHome({
               }}
             />
           )}
-          <Button
-            title="Open this story"
-            kind="ghost"
-            disabled={busy}
-            onPress={() => router.push(`/oracle/${story.id}`)}
-          />
+          <View style={{ alignItems: "flex-end" }}>
+            <Button
+              title="Open this story  ↗"
+              kind="ghost"
+              disabled={busy}
+              onPress={() => router.push(`/oracle/${story.id}`)}
+            />
+          </View>
         </View>
       )}
       {managing && (

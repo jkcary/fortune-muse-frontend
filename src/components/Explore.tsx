@@ -7,7 +7,6 @@ import { Copy, Eyebrow, OracleShell } from "./OracleShell";
 import { OracleStorySky } from "./OracleStorySky";
 import { OracleReturnHome } from "./OracleReturnHome";
 import { GardenInvitation } from "./GardenInvitation";
-import { OracleGlowButton } from "./OracleGlowButton";
 import {
   ArchDoorIcon,
   CareerStarIcon,
@@ -18,7 +17,7 @@ import {
 } from "./OracleIcons";
 import { isKeptStory, isSavedReading, mergeStory } from "@/lib/storyReturn";
 import type { OracleReturnPreferences } from "@/lib/oracle-contract";
-import { Button, ErrorText, Loading } from "./ui";
+import { Button, ErrorText } from "./ui";
 import { latestCast, oracle, pendingCast, type OracleCast } from "@/lib/oracle";
 import { useSession } from "@/lib/session";
 import { colors, fonts } from "@/lib/theme";
@@ -27,7 +26,6 @@ export default function Explore() {
   const { width } = useWindowDimensions();
   const mobile = width < 760;
   const { me } = useSession();
-  const [startingNew, setStartingNew] = useState(false);
   const [recent, setRecent] = useState<OracleCast | null>(null);
   const [casts, setCasts] = useState<OracleCast[]>([]);
   const [ownerId, setOwnerId] = useState<string | null>(null);
@@ -93,7 +91,6 @@ export default function Explore() {
   const visibleCasts = ownerId === me?.id ? casts : [];
   const hasStory = visibleCasts.some((c) => isSavedReading(c));
   const hasConstellation = visibleCasts.some((c) => isKeptStory(c));
-  const resolvingStories = Boolean(me && ownerId !== me.id && !error);
   function updateStory(next: OracleCast) {
     setCasts((previous) =>
       previous.map((c) => (c.id === next.id ? mergeStory(c, next) : c)),
@@ -102,18 +99,26 @@ export default function Explore() {
     if (chapter) setHighlight({ id: next.id, chapter });
   }
   return (
-    <OracleShell
-      key={startingNew ? "ritual" : "home"}
-      immersive={startingNew}
-    >
-      {me && hasStory && !startingNew && (
-        <>
+    <OracleShell>
+      <CompassEntrance />
+      {!!error && (
+        <View style={{ paddingTop: 12 }}>
+          <ErrorText>{error}</ErrorText>
+          <Button
+            title="Try loading my stories again"
+            kind="ghost"
+            onPress={() => setReload((n) => n + 1)}
+          />
+        </View>
+      )}
+      {me && hasStory && (
+        <View style={{ paddingTop: 28, gap: 14 }}>
+          <Eyebrow>YOUR ONGOING STORY</Eyebrow>
           <View
             style={{
               flexDirection: width >= 900 ? "row" : "column",
               alignItems: "flex-start",
-              gap: 12,
-              marginTop: 20,
+              gap: 16,
             }}
           >
             <View
@@ -146,38 +151,7 @@ export default function Explore() {
               </View>
             )}
           </View>
-          <View style={{ gap: 10, paddingVertical: 18 }}>
-            <Eyebrow>A NEW POSSIBILITY</Eyebrow>
-            <Copy muted>Have something else on your mind?</Copy>
-            <OracleGlowButton
-              title="Explore a new question"
-              onPress={() => setStartingNew(true)}
-            />
-          </View>
-        </>
-      )}
-      {!!error && (
-        <View style={{ paddingTop: 20 }}>
-          <ErrorText>{error}</ErrorText>
-          <Button
-            title="Try loading my stories again"
-            kind="ghost"
-            onPress={() => setReload((n) => n + 1)}
-          />
         </View>
-      )}
-      {resolvingStories && (
-        <View style={{ paddingVertical: 70 }}>
-          <Loading label="Returning to your stories…" />
-        </View>
-      )}
-      {!resolvingStories && (!hasStory || startingNew) && <CompassEntrance />}
-      {startingNew && hasStory && (
-        <Button
-          title="Return to my stories"
-          kind="ghost"
-          onPress={() => setStartingNew(false)}
-        />
       )}
       <View style={{ paddingTop: 28, paddingBottom: 16, gap: 6 }}>
         <Eyebrow>START WHERE YOU ARE</Eyebrow>

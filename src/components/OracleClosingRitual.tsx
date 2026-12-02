@@ -61,10 +61,6 @@ export function OracleClosingRitual(props: Props) {
         />
         <Eyebrow>THE RETURNING LIGHT</Eyebrow>
         <Display size={30}>A moment to make it yours.</Display>
-        <Copy muted>
-          Let your six lines settle into a keepsake. Take what resonates, and
-          leave with a little space for yourself.
-        </Copy>
         <Button
           title={
             completed ? "Revisit your closing ritual" : "Seal This Reading"
@@ -73,6 +69,10 @@ export function OracleClosingRitual(props: Props) {
           onPress={() => setOpen(true)}
           style={{ borderRadius: 999 }}
         />
+        <Copy muted>
+          Let your six lines settle into a keepsake. Take what resonates, and
+          leave with a little space for yourself.
+        </Copy>
         {props.waiting && (
           <Copy muted>
             Your interpretation is still being prepared. You can close the

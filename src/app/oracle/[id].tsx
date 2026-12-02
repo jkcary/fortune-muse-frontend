@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { HexagramGlyph } from "@/components/OracleArt";
 import { ElementalAtmosphere } from "@/components/ElementalAtmosphere";
+import { SparkIcon } from "@/components/OracleIcons";
 import { OracleClosingRitual } from "@/components/OracleClosingRitual";
 import { OracleActionGuide } from "@/components/OracleActionGuide";
 import { OracleDiscovery } from "@/components/OracleDiscovery";
@@ -34,6 +35,38 @@ import { useSession } from "@/lib/session";
 import { colors, fonts } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 
+/** Breaks long unbroken AI paragraphs into calm 2-sentence rhythm blocks for easier reading. */
+function splitParagraphs(text: string): string[] {
+  const raw = text.trim();
+  if (!raw) return [];
+  if (raw.includes("\n")) {
+    return raw
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  }
+  if (raw.length < 110) return [raw];
+  const sentences = raw.match(/[^.!?。！？]+[.!?。！？]+[”"'」』]*/g);
+  if (!sentences || sentences.length <= 2) return [raw];
+  const chunks: string[] = [];
+  let buf = "";
+  let count = 0;
+  for (const s of sentences) {
+    buf = (buf ? buf + (/[\u3400-\u9FFF]$/.test(buf) ? "" : " ") : "") + s.trim();
+    count++;
+    if (count >= 2 && buf.length >= 65) {
+      chunks.push(buf);
+      buf = "";
+      count = 0;
+    }
+  }
+  if (buf) {
+    if (chunks.length && buf.length < 38) chunks[chunks.length - 1] += (/[\u3400-\u9FFF]$/.test(chunks[chunks.length - 1]) ? "" : " ") + buf;
+    else chunks.push(buf);
+  }
+  return chunks;
+}
+
 export default function Reading() {
   const { t } = useI18n();
   const { id, canceled } = useLocalSearchParams<{
@@ -55,6 +88,7 @@ export default function Reading() {
   const [remember, setRemember] = useState(false);
   const [info, setInfo] = useState("");
   const [raw, setRaw] = useState(false);
+  const [followupsOpen, setFollowupsOpen] = useState(false);
   const [follow, setFollow] = useState("");
   const [safety, setSafety] = useState<any>(null);
   const [deleting, setDeleting] = useState(false);
@@ -604,29 +638,147 @@ export default function Reading() {
             )}
           </View>
           {premium ? (
-            <Panel>
-              <Eyebrow>YOUR PERSONAL INTERPRETATION</Eyebrow>
-              <Text localize={false} style={s.subheading}>
-                {premium.headline}
-              </Text>
-              <Copy localize={false}>{premium.interpretation}</Copy>
-              <Text style={s.label}>A CLOSER LOOK AT CHANGE</Text>
-              <Copy localize={false}>{premium.changing}</Copy>
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.line,
+                borderRadius: 24,
+                padding: mobile ? 22 : 32,
+                gap: 28,
+              }}
+            >
+              <View style={{ gap: 14 }}>
+                <Eyebrow>YOUR PERSONAL INTERPRETATION</Eyebrow>
+                <Text
+                  localize={false}
+                  style={{
+                    fontFamily: fonts.display,
+                    fontSize: mobile ? 26 : 32,
+                    lineHeight: mobile ? 36 : 44,
+                    color: colors.ink,
+                  }}
+                >
+                  {premium.headline}
+                </Text>
+                <View
+                  style={{
+                    width: 48,
+                    height: 2,
+                    borderRadius: 2,
+                    backgroundColor: colors.gold,
+                    opacity: 0.65,
+                  }}
+                />
+                <View style={{ gap: 14, marginTop: 4 }}>
+                  {splitParagraphs(premium.interpretation).map((para, i) => (
+                    <Text
+                      key={i}
+                      localize={false}
+                      style={{
+                        color: "#EAE2F2",
+                        fontSize: 15,
+                        lineHeight: 28,
+                      }}
+                    >
+                      {para}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+
+              <View
+                style={{
+                  backgroundColor: "#1D172B",
+                  borderRadius: 18,
+                  borderWidth: 1,
+                  borderColor: "rgba(214, 189, 139, 0.22)",
+                  padding: mobile ? 18 : 22,
+                  gap: 12,
+                }}
+              >
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <SparkIcon size={15} />
+                  <Text
+                    style={{
+                      color: colors.gold,
+                      fontSize: 11,
+                      letterSpacing: 1.5,
+                    }}
+                  >
+                    A CLOSER LOOK AT CHANGE
+                  </Text>
+                </View>
+                <View style={{ gap: 12 }}>
+                  {splitParagraphs(premium.changing).map((para, i) => (
+                    <Text
+                      key={i}
+                      localize={false}
+                      style={{
+                        color: "#D9CEE4",
+                        fontSize: 15,
+                        lineHeight: 27,
+                      }}
+                    >
+                      {para}
+                    </Text>
+                  ))}
+                </View>
+              </View>
+
               <OracleActionGuide
                 key={cast.id}
                 cast={cast}
                 onUpdated={setCast}
               />
-              <Text style={s.label}>CARRY THIS QUESTION WITH YOU</Text>
-              <Copy localize={false}>{premium.reflection}</Copy>
-              <Text style={s.small}>
+
+              <View
+                style={{
+                  backgroundColor: "rgba(232, 200, 160, 0.08)",
+                  borderRadius: 18,
+                  borderWidth: 1,
+                  borderColor: "rgba(232, 200, 160, 0.28)",
+                  padding: mobile ? 20 : 24,
+                  gap: 10,
+                }}
+              >
+                <Text
+                  style={{
+                    color: colors.gold,
+                    fontSize: 11,
+                    letterSpacing: 1.6,
+                  }}
+                >
+                  CARRY THIS QUESTION WITH YOU
+                </Text>
+                <Text
+                  localize={false}
+                  style={{
+                    fontFamily: fonts.display,
+                    fontStyle: "italic",
+                    fontSize: mobile ? 17 : 19,
+                    lineHeight: 30,
+                    color: colors.ink,
+                  }}
+                >
+                  {premium.reflection}
+                </Text>
+              </View>
+
+              <Text style={[s.small, { opacity: 0.78 }]}>
                 {premium.aiGenerated
                   ? "AI-generated interpretation."
                   : "Development sample · AI is not connected."}{" "}
                 Symbolic guidance for reflection; not financial, medical, or
                 legal advice.
               </Text>
-            </Panel>
+            </View>
           ) : paidWaiting ? (
             <Panel>
               <Eyebrow>YOUR DEEP READING</Eyebrow>
@@ -920,83 +1072,116 @@ export default function Reading() {
             </Panel>
           )}
           {premium && (
-            <Panel>
-              <Eyebrow>ASK THE ORACLE</Eyebrow>
-              <Copy muted>
-                Explore the same reading from another angle.{" "}
-                {2 - cast.followups.length} of 2 included questions remaining.
-              </Copy>
-              {cast.followups.map((f) => (
-                <View
-                  key={f.id}
-                  style={{
-                    borderTopWidth: 1,
-                    borderColor: colors.line,
-                    paddingTop: 16,
-                    gap: 10,
-                  }}
-                >
-                  <Copy localize={false}>“{f.question}”</Copy>
-                  <Copy muted localize={!f.answer}>
-                    {f.answer ??
-                      (f.status === "failed"
-                        ? "This question could not be answered. Contact support for help."
-                        : "Reflecting on your question…")}
-                  </Copy>
+            <View style={{ gap: 12 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: followupsOpen }}
+                aria-expanded={followupsOpen}
+                onPress={() => setFollowupsOpen((v) => !v)}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  paddingVertical: 16,
+                  paddingHorizontal: 20,
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: followupsOpen ? colors.gold : colors.line,
+                  backgroundColor: "#1B1626",
+                  gap: 12,
+                }}
+              >
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Eyebrow>ASK THE ORACLE</Eyebrow>
+                  <Text style={s.small}>
+                    {2 - cast.followups.length} of 2 included questions
+                    remaining.
+                  </Text>
                 </View>
-              ))}
-              {safety && (
-                <>
-                  <Copy>{safety.message}</Copy>
-                  {safety.resources.map((r: any) => (
-                    <Button
-                      key={r.name}
-                      kind="secondary"
-                      title={r.name + " ↗"}
-                      onPress={() => Linking.openURL(r.url)}
-                    />
+                <Text style={{ color: colors.gold, fontSize: 16 }}>
+                  {followupsOpen ? "−" : "＋"}
+                </Text>
+              </Pressable>
+              {followupsOpen && (
+                <Panel>
+                  <Copy muted>
+                    Explore the same reading from another angle.{" "}
+                    {2 - cast.followups.length} of 2 included questions
+                    remaining.
+                  </Copy>
+                  {cast.followups.map((f) => (
+                    <View
+                      key={f.id}
+                      style={{
+                        borderTopWidth: 1,
+                        borderColor: colors.line,
+                        paddingTop: 16,
+                        gap: 10,
+                      }}
+                    >
+                      <Copy localize={false}>“{f.question}”</Copy>
+                      <Copy muted localize={!f.answer}>
+                        {f.answer ??
+                          (f.status === "failed"
+                            ? "This question could not be answered. Contact support for help."
+                            : "Reflecting on your question…")}
+                      </Copy>
+                    </View>
                   ))}
-                </>
-              )}
-              {cast.followups.length < 2 && (
-                <>
-                  <Field
-                    label="Your follow-up question"
-                    value={follow}
-                    onChangeText={(v) => {
-                      setFollow(v);
-                      followRequest.current = null;
-                    }}
-                    multiline
-                    maxLength={600}
-                  />
-                  <Button
-                    title="Explore this question"
-                    kind="secondary"
-                    disabled={busy || follow.trim().length < 3}
-                    onPress={() =>
-                      void act(async () => {
-                        followRequest.current ??= {
-                          id: randomUUID(),
-                          question: follow.trim(),
-                        };
-                        const r = await oracle(
-                          "/oracle/casts/" + id + "/followups",
-                          { body: followRequest.current },
-                        );
-                        if (r.safety) {
-                          setSafety(r.safety);
-                          return;
+                  {safety && (
+                    <>
+                      <Copy>{safety.message}</Copy>
+                      {safety.resources.map((r: any) => (
+                        <Button
+                          key={r.name}
+                          kind="secondary"
+                          title={r.name + " ↗"}
+                          onPress={() => Linking.openURL(r.url)}
+                        />
+                      ))}
+                    </>
+                  )}
+                  {cast.followups.length < 2 && (
+                    <>
+                      <Field
+                        label="Your follow-up question"
+                        value={follow}
+                        onChangeText={(v) => {
+                          setFollow(v);
+                          followRequest.current = null;
+                        }}
+                        multiline
+                        maxLength={600}
+                      />
+                      <Button
+                        title="Explore this question"
+                        kind="secondary"
+                        disabled={busy || follow.trim().length < 3}
+                        onPress={() =>
+                          void act(async () => {
+                            followRequest.current ??= {
+                              id: randomUUID(),
+                              question: follow.trim(),
+                            };
+                            const r = await oracle(
+                              "/oracle/casts/" + id + "/followups",
+                              { body: followRequest.current },
+                            );
+                            if (r.safety) {
+                              setSafety(r.safety);
+                              return;
+                            }
+                            setCast(r.cast);
+                            setFollow("");
+                            followRequest.current = null;
+                          })
                         }
-                        setCast(r.cast);
-                        setFollow("");
-                        followRequest.current = null;
-                      })
-                    }
-                  />
-                </>
+                      />
+                    </>
+                  )}
+                </Panel>
               )}
-            </Panel>
+            </View>
           )}
           <OracleClosingRitual
             key={cast.id}

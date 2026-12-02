@@ -41,6 +41,7 @@ export function OracleStoryUpdate({
 }) {
   const t = useT();
   const [choice, setChoice] = useState<(typeof OPTIONS)[number] | null>(null);
+  const [showNote, setShowNote] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -116,7 +117,7 @@ export function OracleStoryUpdate({
   return (
     <View style={{ gap: 12 }}>
       <Text style={{ color: colors.muted, fontSize: 13, lineHeight: 22 }}>
-        A status is enough. Add words only if you want to.
+        Pick one status below to log your progress:
       </Text>
       {!full && !unavailable && (
         <>
@@ -194,16 +195,28 @@ export function OracleStoryUpdate({
             ))}
           </View>
           {choice && (
-            <View style={{ gap: 8 }}>
-              <Field
-                label="Add a little detail (optional)"
-                value={text}
-                onChangeText={setText}
-                editable={!busy && !disabled}
-                multiline
-                maxLength={600}
-                placeholder="A new fact, a feeling, or something still unanswered…"
-              />
+            <View style={{ gap: 10 }}>
+              {!showNote ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setShowNote(true)}
+                  style={{ alignSelf: "flex-start", paddingVertical: 4 }}
+                >
+                  <Text style={{ color: colors.gold, fontSize: 12 }}>
+                    ＋ Add a note (optional)
+                  </Text>
+                </Pressable>
+              ) : (
+                <Field
+                  label="Add a little detail (optional)"
+                  value={text}
+                  onChangeText={setText}
+                  editable={!busy && !disabled}
+                  multiline
+                  maxLength={600}
+                  placeholder="A new fact, a feeling, or something still unanswered…"
+                />
+              )}
               {choice.id === "paused" && (
                 <Text
                   style={{ color: colors.muted, fontSize: 12, lineHeight: 20 }}
@@ -212,23 +225,34 @@ export function OracleStoryUpdate({
                   journal.
                 </Text>
               )}
-              <Button
-                title="Save my update"
-                onPress={() => void save()}
-                loading={busy}
-                disabled={disabled}
-                kind="secondary"
-              />
-              <Button
-                title="Cancel update"
-                kind="ghost"
-                disabled={busy || disabled}
-                onPress={() => {
-                  setChoice(null);
-                  setText("");
-                  setError("");
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 10,
                 }}
-              />
+              >
+                <View style={{ flex: 1, minWidth: 150 }}>
+                  <Button
+                    title="Save my update"
+                    onPress={() => void save()}
+                    loading={busy}
+                    disabled={disabled}
+                  />
+                </View>
+                <Button
+                  title="Cancel"
+                  kind="ghost"
+                  disabled={busy || disabled}
+                  onPress={() => {
+                    setChoice(null);
+                    setShowNote(false);
+                    setText("");
+                    setError("");
+                  }}
+                />
+              </View>
             </View>
           )}
         </>
